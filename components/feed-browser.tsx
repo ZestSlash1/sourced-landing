@@ -5,6 +5,7 @@ import Link from "next/link";
 import TriangulationBadge from "@/app/feed/triangulation-badge";
 import type { TriangulationStats } from "@/types/idea-drop";
 import { MagicCard } from "@/components/magicui/magic-card";
+import { TactileSegmented, TactileSlider, TactileSwitch } from "@/components/uipeak/tactile-controls";
 
 export interface FeedCardData {
   id: string;
@@ -32,6 +33,7 @@ export default function FeedBrowser({ items }: { items: FeedCardData[] }) {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [tierFilter, setTierFilter] = useState<TierFilter>("all");
   const [weekendOnly, setWeekendOnly] = useState(false);
+  const [minDemand, setMinDemand] = useState(0);
   const [sortBy, setSortBy] = useState<SortOption>("demand");
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -74,6 +76,10 @@ export default function FeedBrowser({ items }: { items: FeedCardData[] }) {
       if (weekendOnly && !item.soloWeekendProject) {
         return false;
       }
+      // Min demand score filter
+      if (minDemand > 0 && item.demandScore < minDemand) {
+        return false;
+      }
       // Search query
       if (!q) return true;
       return (
@@ -103,6 +109,7 @@ export default function FeedBrowser({ items }: { items: FeedCardData[] }) {
     selectedCategory !== "all" ||
     tierFilter !== "all" ||
     weekendOnly ||
+    minDemand > 0 ||
     sortBy !== "demand";
 
   const handleResetFilters = () => {
@@ -110,6 +117,7 @@ export default function FeedBrowser({ items }: { items: FeedCardData[] }) {
     setSelectedCategory("all");
     setTierFilter("all");
     setWeekendOnly(false);
+    setMinDemand(0);
     setSortBy("demand");
   };
 
@@ -248,69 +256,56 @@ export default function FeedBrowser({ items }: { items: FeedCardData[] }) {
             </select>
           </div>
 
-          {/* Tier Filter Pills */}
+          {/* Tier Filter Pills (uipeak TactileSegmented) */}
+          <TactileSegmented<TierFilter>
+            options={[
+              { value: "all", label: "All Tiers" },
+              { value: "free", label: "Free" },
+              { value: "builder", label: "Builder+" },
+            ]}
+            value={tierFilter}
+            onChange={setTierFilter}
+            ariaLabel="Filter by tier"
+          />
+
+          {/* Solo Weekend Toggle (uipeak TactileSwitch) */}
           <div
             style={{
               display: "inline-flex",
+              alignItems: "center",
+              padding: "5px 12px",
+              borderRadius: 12,
               background: "var(--bg)",
               border: "1px solid var(--line)",
-              borderRadius: "var(--r-chip)",
-              padding: 3,
-              gap: 2,
             }}
           >
-            {(
-              [
-                { id: "all", label: "All Tiers" },
-                { id: "free", label: "Free" },
-                { id: "builder", label: "Builder+" },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTierFilter(t.id)}
-                style={{
-                  cursor: "pointer",
-                  padding: "6px 12px",
-                  borderRadius: "var(--r-chip)",
-                  border: "none",
-                  fontSize: 12,
-                  fontFamily: "inherit",
-                  fontWeight: tierFilter === t.id ? 600 : 400,
-                  background: tierFilter === t.id ? "var(--surface-elevated)" : "transparent",
-                  color: tierFilter === t.id ? "#fff" : "var(--ink-soft)",
-                  boxShadow: tierFilter === t.id ? "0 1px 3px rgba(0,0,0,0.4)" : "none",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
+            <TactileSwitch
+              checked={weekendOnly}
+              onChange={setWeekendOnly}
+              label="Solo Weekend"
+              accent="violet"
+              size="sm"
+            />
           </div>
 
-          {/* Solo Weekend Toggle Pill */}
-          <button
-            type="button"
-            onClick={() => setWeekendOnly((prev) => !prev)}
+          {/* Min Demand Score (uipeak TactileSlider) */}
+          <div
             style={{
-              cursor: "pointer",
-              background: weekendOnly ? "rgba(124, 58, 237, 0.2)" : "var(--bg)",
-              color: weekendOnly ? "#C4B5FD" : "var(--ink-soft)",
-              borderColor: weekendOnly ? "rgba(124, 58, 237, 0.6)" : "var(--line)",
-              fontWeight: weekendOnly ? 600 : 500,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "8px 14px",
-              borderRadius: "var(--r-chip)",
-              border: "1px solid",
-              fontSize: 12.5,
-              transition: "all 0.15s ease",
+              padding: "6px 12px",
+              borderRadius: 12,
+              background: "var(--bg)",
+              border: "1px solid var(--line)",
             }}
           >
-            <span>⚡ Solo Weekend Only</span>
-          </button>
+            <TactileSlider
+              label="Min Demand"
+              min={0}
+              max={90}
+              step={5}
+              value={minDemand}
+              onChange={setMinDemand}
+            />
+          </div>
         </div>
 
         {/* Row 2: Category Pills */}

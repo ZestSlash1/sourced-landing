@@ -16,6 +16,7 @@ import { arbitrateGroup } from "./arbiter";
 import { clusterFromPairs, MIN_CLUSTER_PLATFORMS, MIN_CLUSTER_SIZE, type SignalCluster } from "./clustering";
 import { cosineSimilarity } from "./embeddings";
 import { type CandidatePair, groupCandidates } from "./group-candidates";
+import { findTieredPairsNative } from "./native-clustering";
 import type { RawSignal } from "./types";
 
 /** >= this cosine similarity: auto-confirmed same-cluster, no LLM call (cheap fast path for near-identical text). */
@@ -35,6 +36,12 @@ export function computeTieredPairs(
   autoThreshold = AUTO_CONFIRM_THRESHOLD,
   candidateFloor = CANDIDATE_FLOOR_THRESHOLD,
 ): TieredPairsResult {
+  const totalPairs = (signals.length * (signals.length - 1)) / 2;
+  const native = findTieredPairsNative(signals, autoThreshold, candidateFloor);
+  if (native) {
+    return { ...native, pairsCompared: totalPairs };
+  }
+
   const autoPairs: [number, number][] = [];
   const candidatePairs: CandidatePair[] = [];
   let pairsCompared = 0;

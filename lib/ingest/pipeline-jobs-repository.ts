@@ -165,3 +165,35 @@ export async function requeueJob(id: string): Promise<void> {
     .eq("status", "running");
   if (error) throw new Error(`requeueJob: ${error.message}`);
 }
+
+/** Cancels a queued or running job so the admin banner/queue unblocks immediately. */
+export async function cancelPipelineJob(id: string, reason = "Cancelled by admin"): Promise<PipelineJob | null> {
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from(TABLE)
+    .update({ status: "error", error: reason, finished_at: new Date().toISOString() })
+    .eq("id", id)
+    .in("status", ["queued", "running"])
+    .select("*")
+    .maybeSingle();
+  if (error) throw new Error(`cancelPipelineJob: ${error.message}`);
+  return data ? rowToJob(data as PipelineJobRow) : null;
+}
+
+/** Expires queued jobs older than `maxAgeMs` so abandoned runs never block future passes. */
+export async function expireStaleQueuedJobs(maxAgeMs: number): Promise<number> {
+  const supabase = getSupabaseServerClient();
+  const cutoffIso = new Date(Date.now() - maxAgeMs).toISOString();
+  const { data, error } = await supabase
+    .from(TABLE)
+    .update({
+      status: "error",
+      error: "Expired stale queued job",
+      finished_at: new Date().toISOString(),
+    })
+    .eq("status", "queued")
+    .lt("created_at", cutoffIso)
+    .select("id");
+  if (error) throw new Error(`expireStaleQueuedJobs: ${error.message}`);
+  return (data ?? []).length;
+}

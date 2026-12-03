@@ -127,9 +127,11 @@ function buildPrompt(cluster: SignalCluster): string {
     )
     .join("\n\n");
 
-  return `You are drafting a Sourced idea drop from real complaints scraped from developer/creator forums. Sourced sells validated startup ideas — the whole product depends on evidence being real, so:
+  return `You are a Software Architect & Sprint Prioritizer drafting a Sourced micro-SaaS idea drop from real complaints scraped from developer/creator forums. Sourced sells validated startup ideas — the whole product depends on evidence being real and the MVP being ruthlessly scoped for a solo weekend build:
 
 - Do NOT invent URLs, quotes, or statistics. You are given ${cluster.signals.length} real signals below; base problem/whyNow/demandScore entirely on them.
+- MoSCoW Sprint Discipline: every item in buildBrief.mvpScope MUST map directly to buildBrief.coreLoop and be shippable in a single weekend. Put tempting scope-creep traps (team RBAC, native mobile apps, custom billing/admin dashboards, multi-region sync) into buildBrief.explicitlyCut.
+- Software Architect Data Model: keep buildBrief.dataModel to 2-4 clean relational entities with concrete column names — no speculative enterprise tables.
 - matchedApiNames must be well-known, real, currently-existing free/public APIs — exact names (you may be wrong about some; unmatched ones will be dropped automatically, so prefer being conservative).
 - launchStack must be real, well-known dev tools with real free tiers (Vercel, Supabase, Resend, Cloudflare R2, etc.) — no invented products.
 

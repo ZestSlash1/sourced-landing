@@ -40,7 +40,9 @@ async function main() {
   const complaintsOnly = !process.argv.includes("--all-signals");
   let query = sb
     .from("raw_signals")
-    .select("*")
+    .select(
+      "id, source, url, title, text, author, engagement_metric, posted_at, fetched_at, cluster_key, drafted_idea_id, embedding, classified_as_complaint, problem_statement, domain, classification_confidence",
+    )
     .is("drafted_idea_id", null)
     .range(0, 5000)
     .order("fetched_at", { ascending: false });

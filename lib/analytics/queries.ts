@@ -82,6 +82,7 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
       supabase
         .from("events")
         .select("event_type, session_id, utm_source, referrer")
+        .not("session_id", "like", "system:%")
         .gte("created_at", since)
         .limit(1000),
       supabase
@@ -92,7 +93,9 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
         .limit(50),
     ]);
 
-    const events = (eventsRes.data ?? []) as EventRow[];
+    const events = ((eventsRes.data ?? []) as EventRow[]).filter(
+      (e) => !e.session_id.startsWith("system:") && !e.event_type.startsWith("agent_"),
+    );
     const unlocks = (unlocksRes.data ?? []) as UnlockRow[];
 
     const uniqueSessions = new Set(events.map((e) => e.session_id)).size;

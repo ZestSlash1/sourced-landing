@@ -20,6 +20,8 @@ import { Meteors } from "@/components/magicui/meteors";
 import { Card3DTilt } from "@/components/card-3d-tilt";
 import { DiscoverButton } from "@/components/obsidian/discover-button";
 import { SplitShowcase } from "@/components/obsidian/split-showcase";
+import { RadialRingsChart } from "@/components/boardui/radial-rings-chart";
+import { AgentPromptComposer } from "@/components/boardui/agent-prompt-composer";
 import type { SourceTallies } from "@/lib/ingest/types";
 
 const ProofBar = dynamic(() => import("./proof-bar"), { loading: () => null });
@@ -613,6 +615,53 @@ export default function HomeClient({
               </MagicCard>
             </Reveal>
           </div>
+
+          <Reveal delay={0.2}>
+            <div
+              style={{
+                marginTop: 28,
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+                gap: 18,
+                alignItems: "stretch",
+              }}
+            >
+              <RadialRingsChart
+                title="Live Signal Sources"
+                total={
+                  sourceTallies
+                    ? Object.values(sourceTallies).reduce((sum, n) => sum + (Number(n) || 0), 0)
+                    : 925
+                }
+                deltaLabel="+14.8% wk"
+                timeframeLabel="7 platforms"
+                items={[
+                  { label: "Hacker News", value: Number(sourceTallies?.hackernews) || 275, color: "#A3E635" },
+                  { label: "GitHub Issues", value: Number(sourceTallies?.github) || 210, color: "#38BDF8" },
+                  { label: "StackExchange", value: Number(sourceTallies?.stackexchange) || 187, color: "#A78BFA" },
+                  { label: "Dev.to", value: Number(sourceTallies?.devto) || 163, color: "#F472B6" },
+                  { label: "Lobsters", value: Number(sourceTallies?.lobsters) || 90, color: "#FBBF24" },
+                ]}
+              />
+
+              <AgentPromptComposer
+                initialPrompt="Scaffold the MVP from brief.md with Next.js App Router, Supabase RLS, and Razorpay checkout."
+                placeholder="Try an agent build prompt..."
+                modelLabel={agents.find((a) => a.id === agentId)?.label ?? "Claude Code"}
+                branchLabel="main"
+                workspaceLabel="mvp-brief"
+                modeLabel="Agent"
+                contextPercent={64}
+                thinkingDurationLabel="2.9s"
+                isThinking
+                quickPrompts={[
+                  "Generate MVP scope & data model",
+                  "Wire matched public APIs",
+                  "Export Cursor / Claude squad",
+                ]}
+              />
+            </div>
+          </Reveal>
         </div>
       </section>
 

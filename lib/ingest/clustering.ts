@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cosineSimilarity } from "./embeddings";
+import { findClusterRootsNative } from "./native-clustering";
 import { STOPWORDS } from "./stopwords";
 import type { RawSignal } from "./types";
 
@@ -114,16 +115,24 @@ export function clusterSignals(signals: RawSignal[], options: ClusterOptions = {
   }
 
   let pairsCompared = 0;
-  for (let i = 0; i < signals.length; i++) {
-    for (let j = i + 1; j < signals.length; j++) {
-      pairsCompared++;
-      const similarity =
-        strategy === "jaccard"
-          ? jaccard(keywords![i], keywords![j])
-          : signals[i].embedding && signals[j].embedding
-            ? cosineSimilarity(signals[i].embedding!, signals[j].embedding!)
-            : 0;
-      if (similarity >= threshold) union(i, j);
+  const nativeRoots = strategy === "embedding" ? findClusterRootsNative(signals, threshold) : null;
+  if (nativeRoots) {
+    pairsCompared = (signals.length * (signals.length - 1)) / 2;
+    for (let i = 0; i < nativeRoots.length; i++) {
+      parent[i] = nativeRoots[i];
+    }
+  } else {
+    for (let i = 0; i < signals.length; i++) {
+      for (let j = i + 1; j < signals.length; j++) {
+        pairsCompared++;
+        const similarity =
+          strategy === "jaccard"
+            ? jaccard(keywords![i], keywords![j])
+            : signals[i].embedding && signals[j].embedding
+              ? cosineSimilarity(signals[i].embedding!, signals[j].embedding!)
+              : 0;
+        if (similarity >= threshold) union(i, j);
+      }
     }
   }
 

@@ -20,6 +20,7 @@ vi.mock("@/lib/ingest/pipeline-jobs-repository", async () => {
     "@/lib/ingest/pipeline-jobs-repository",
   );
   return {
+    cancelPipelineJob: vi.fn().mockResolvedValue({ id: "job-1", status: "error", error: "Cancelled by admin" }),
     canRunDraftInline: actual.canRunDraftInline,
     enqueueDraftJob: vi.fn().mockResolvedValue({ id: "job-1", status: "queued" }),
     getPipelineJob: vi.fn(),
@@ -30,7 +31,7 @@ vi.mock("@/lib/ingest/pipeline-jobs-repository", async () => {
 import { GET, POST } from "./route";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { runDraftPass } from "@/lib/ingest/run-draft-pass";
-import { enqueueDraftJob, getLatestDraftJob, getPipelineJob } from "@/lib/ingest/pipeline-jobs-repository";
+import { cancelPipelineJob, enqueueDraftJob, getLatestDraftJob, getPipelineJob } from "@/lib/ingest/pipeline-jobs-repository";
 
 function post(body: unknown): Request {
   return new Request("http://localhost/api/admin/pipeline/run", { method: "POST", body: JSON.stringify(body) });
@@ -105,5 +106,18 @@ describe("/api/admin/pipeline/run", () => {
     const res = await GET(new Request("http://localhost/api/admin/pipeline/run?job=latest"));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ job: null });
+  });
+
+  it("cancels an active job on stage=cancel and 400s when jobId is missing", async () => {
+    const bad = await POST(post({ stage: "cancel" }));
+    expect(bad.status).toBe(400);
+
+    const ok = await POST(post({ stage: "cancel", jobId: "job-1" }));
+    expect(ok.status).toBe(200);
+    expect(cancelPipelineJob).toHaveBeenCalledWith("job-1");
+    expect(await ok.json()).toEqual({
+      cancelled: true,
+      job: { id: "job-1", status: "error", error: "Cancelled by admin" },
+    });
   });
 });

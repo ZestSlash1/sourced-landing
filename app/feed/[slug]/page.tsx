@@ -25,6 +25,9 @@ import { applyWatermark, generateLicenseFingerprint } from "@/lib/security/water
 import EconomicSeverityCard from "./economic-severity-card";
 import OutreachPackPanel from "./outreach-pack-panel";
 import BuilderExportPanel from "./builder-export-panel";
+import SquadPanel from "./squad-panel";
+import { matchSquadForIdea } from "@/lib/agency-agents/matcher";
+import { compileSquadBundle } from "@/lib/agency-agents/compiler";
 import nextDynamic from "next/dynamic";
 import { BriefGraphFallback } from "@/components/r3f/brief-graph-fallback";
 import OpportunityWatchButton from "@/components/opportunity-watch-button";
@@ -95,6 +98,14 @@ export default async function IdeaDetailPage({ params }: { params: { slug: strin
   const platformSlugs = Array.from(new Set(idea.evidence.map((e) => e.platform)));
 
   const economicAssessment = computeEconomicAssessment(idea);
+  const squad = matchSquadForIdea(idea);
+  const isUnlocked = access.kind === "full";
+  const claudeBundle = isUnlocked ? compileSquadBundle(idea, squad, "claude") : undefined;
+  const antigravityBundle = isUnlocked ? compileSquadBundle(idea, squad, "antigravity") : undefined;
+  const squadUnlockHref =
+    access.kind === "signed-out"
+      ? `/login?next=${encodeURIComponent(`/feed/${scoped.slug}`)}`
+      : "/#pricing";
 
   const headerList = headers();
   const country = headerList.get("x-vercel-ip-country");
@@ -814,6 +825,15 @@ export default async function IdeaDetailPage({ params }: { params: { slug: strin
               )}
             </div>
           </section>
+
+          <SquadPanel
+            slug={idea.slug}
+            squad={squad}
+            unlocked={isUnlocked}
+            unlockHref={squadUnlockHref}
+            claudeBundle={claudeBundle}
+            antigravityBundle={antigravityBundle}
+          />
 
           {/* Section 8: Category & Related Ideas */}
           <section id="category" className="dossier-card-box" style={{ marginTop: 24 }}>

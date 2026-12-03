@@ -74,13 +74,33 @@ interface GithubSearchResponse {
   items: GithubIssue[];
 }
 
-function authHeaders(): HeadersInit {
+let tokenRejected = false;
+
+function authHeaders(useToken = true): HeadersInit {
   const token = process.env.GITHUB_TOKEN;
-  return token ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } : { Accept: "application/vnd.github+json" };
+  return useToken && token && !tokenRejected
+    ? { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }
+    : { Accept: "application/vnd.github+json" };
+}
+
+async function fetchGithub(url: string): Promise<Response> {
+  const hasToken = Boolean(process.env.GITHUB_TOKEN) && !tokenRejected;
+  const res = await fetch(url, { headers: authHeaders(true) });
+  if (res.status === 401 && hasToken) {
+    if (!tokenRejected) {
+      tokenRejected = true;
+      console.warn("[github-issues] GITHUB_TOKEN returned 401; falling back to unauthenticated public API");
+    }
+    return fetch(url, { headers: authHeaders(false) });
+  }
+  return res;
 }
 
 function logAuthMode(): void {
-  const mode = process.env.GITHUB_TOKEN ? "authenticated (5,000 req/hr)" : "unauthenticated (60 req/hr, shared per IP)";
+  const mode =
+    process.env.GITHUB_TOKEN && !tokenRejected
+      ? "authenticated (5,000 req/hr)"
+      : "unauthenticated (60 req/hr, shared per IP)";
   console.log(`[github-issues] running in ${mode} mode`);
 }
 
@@ -99,9 +119,8 @@ async function searchGithubIssues(): Promise<GithubIssue[]> {
   const since = searchDateFilter();
   const results = await Promise.all(
     PAIN_PHRASE_QUERIES.map((phrase) =>
-      fetch(
+      fetchGithub(
         `https://api.github.com/search/issues?q=${encodeURIComponent(`${phrase} is:issue is:open created:>=${since}`)}&sort=reactions&order=desc&per_page=30`,
-        { headers: authHeaders() },
       ).then(async (res) => {
         if (!res.ok) {
           console.warn(`[github-issues] search fetch failed (${phrase}): ${res.status}`);
@@ -128,9 +147,8 @@ export async function pollGithubIssues(): Promise<PollResult> {
   const [curatedResponses, searchIssues] = await Promise.all([
     Promise.all(
       REPOS.map((repo) =>
-        fetch(
+        fetchGithub(
           `https://api.github.com/repos/${repo}/issues?state=open&sort=comments&direction=desc&per_page=40`,
-          { headers: authHeaders() },
         ).then(async (res) => {
           if (!res.ok) {
             console.warn(`[github-issues] fetch failed (${repo}): ${res.status}`);

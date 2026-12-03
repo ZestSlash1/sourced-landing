@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/auth/require-admin";
 import { isPollerId, runPoller } from "@/lib/ingest/poller-registry";
 import { runDraftPass } from "@/lib/ingest/run-draft-pass";
 import {
+  cancelPipelineJob,
   canRunDraftInline,
   enqueueDraftJob,
   getLatestDraftJob,
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
   const denied = await adminGate();
   if (denied) return denied;
 
-  let body: { stage?: unknown; source?: unknown };
+  let body: { stage?: unknown; source?: unknown; jobId?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -58,6 +59,13 @@ export async function POST(request: Request) {
         return NextResponse.json({ queued: true, job: await enqueueDraftJob("admin") });
       }
       return NextResponse.json(await runDraftPass());
+    }
+    if (body.stage === "cancel") {
+      if (typeof body.jobId !== "string" || !body.jobId.trim()) {
+        return NextResponse.json({ error: "Missing jobId" }, { status: 400 });
+      }
+      const job = await cancelPipelineJob(body.jobId);
+      return NextResponse.json({ cancelled: Boolean(job), job });
     }
     return NextResponse.json({ error: "Unknown stage" }, { status: 400 });
   } catch (err) {

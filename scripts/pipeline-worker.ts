@@ -1,14 +1,16 @@
 /**
- * Falcon-side worker for the pipeline_jobs queue. Vercel can't reach local
- * Ollama/OmniRoute, so the admin banner's "Run draft pass" and the daily
- * draft-ideas cron only enqueue a job there; this process claims queued jobs
- * and runs runDraftPass() here, where the LLMs are. No function timeout
- * applies, so a pass can take as long as classification needs.
+ * Falcon-side 24/7 Autonomous Crew & pipeline_jobs worker.
+ *
+ * Claims queued manual/cron draft jobs first, then runs enabled autonomous
+ * agents (Scout, Triage, Arbiter, Architect, Distributor, Guardian) on their
+ * configured cadences with live heartbeats.
  *
  *   npm run worker
+ *   npm run worker:daemon   (PM2 background daemon via ecosystem.config.cjs)
  *
- * Ctrl+C once finishes the current job then exits; twice exits immediately.
+ * Ctrl+C once finishes the current tick then exits; twice exits immediately.
  */
+import os from "node:os";
 import { config } from "dotenv";
 config({ path: ".env.local" });
 
@@ -21,9 +23,8 @@ require.cache[serverOnlyPath] = {
   exports: {},
 } as any;
 
-const POLL_INTERVAL_MS = 15_000;
-
-type JobsRepo = typeof import("../lib/ingest/pipeline-jobs-repository");
+const IDLE_INTERVAL_MS = 5_000;
+const WORK_INTERVAL_MS = 500;
 
 let busy = false;
 let stopping = false;
@@ -31,67 +32,44 @@ let stopping = false;
 process.on("SIGINT", () => {
   if (!busy || stopping) process.exit(0);
   stopping = true;
-  console.log("\n[worker] finishing the current job, then exiting (Ctrl+C again to abort now)");
+  console.log("\n[worker] finishing current tick, then exiting (Ctrl+C again to abort now)");
 });
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/**
- * Jobs left in "running" by a worker that crashed or was killed mid-pass.
- * Nothing will ever finish them, and enqueueDraftJob treats a running job
- * as active — so until they're resolved, new draft requests just get handed
- * the dead job back.
- */
-async function recoverOrphanedJobs(repo: JobsRepo): Promise<void> {
-  const orphans = await repo.listRunningJobs();
-  if (orphans.length === 0) return;
-  // TODO(human): decide what happens to each orphaned job — see repo.requeueJob / repo.finishJob.
-}
-
 async function main() {
-  const repo = await import("../lib/ingest/pipeline-jobs-repository");
-  const { runDraftPass } = await import("../lib/ingest/run-draft-pass");
+  const { canRunDraftInline } = await import("../lib/ingest/pipeline-jobs-repository");
+  const { runOrchestratorTick } = await import("../lib/agents/orchestrator");
+  const { isTelegramConfigured } = await import("../lib/agents/state-store");
+  const { startTelegramBotLoop } = await import("../lib/agents/telegram-bot");
 
-  if (!repo.canRunDraftInline()) {
+  if (!canRunDraftInline()) {
     throw new Error("OLLAMA_URL is not set — the worker has to run where local Ollama is reachable (falcon).");
   }
 
-  await recoverOrphanedJobs(repo);
-  console.log(`[worker] polling pipeline_jobs every ${POLL_INTERVAL_MS / 1000}s`);
+  const host = os.hostname();
+  console.log(`[worker] Sourced 6-Agent Autonomous Crew starting on ${host}...`);
+  if (isTelegramConfigured()) {
+    console.log("[worker] Telegram reporter & interactive bot listener enabled");
+    void startTelegramBotLoop(() => stopping);
+  }
 
   while (!stopping) {
-    let job: Awaited<ReturnType<JobsRepo["claimNextJob"]>> = null;
-    try {
-      job = await repo.claimNextJob();
-    } catch (err) {
-      console.error("[worker] claim failed:", err instanceof Error ? err.message : err);
-    }
-    if (!job) {
-      await sleep(POLL_INTERVAL_MS);
-      continue;
-    }
-
     busy = true;
-    const started = Date.now();
-    console.log(`[worker] job ${job.id} (requested by ${job.requestedBy ?? "unknown"}) — running draft pass`);
+    let didWork = false;
     try {
-      const result = await runDraftPass();
-      await repo.finishJob(job.id, { result });
-      console.log(
-        `[worker] job ${job.id} done in ${Math.round((Date.now() - started) / 1000)}s — ` +
-          `${result.drafted} drafted, ${result.clustersPassingBar} clusters passed`,
-      );
+      const res = await runOrchestratorTick(host);
+      didWork = res.didWork;
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error(`[worker] job ${job.id} failed:`, message);
-      await repo.finishJob(job.id, { error: message }).catch((e) =>
-        console.error("[worker] could not record failure:", e instanceof Error ? e.message : e),
-      );
+      console.error("[worker] tick failed:", err instanceof Error ? err.message : err);
     } finally {
       busy = false;
     }
+
+    if (stopping) break;
+    await sleep(didWork ? WORK_INTERVAL_MS : IDLE_INTERVAL_MS);
   }
 }
 

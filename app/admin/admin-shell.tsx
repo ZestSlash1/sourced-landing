@@ -10,6 +10,7 @@ import PipelineBanner from "./pipeline-banner";
 const TABS = [
   { href: "/admin", label: "Ideas" },
   { href: "/admin/pending", label: "Pending" },
+  { href: "/admin/team", label: "Team" },
   { href: "/admin/analytics", label: "Analytics" },
 ] as const;
 

@@ -5,6 +5,10 @@ import type { RawSignal, RawSignalInput } from "./types";
 
 const TABLE = "raw_signals";
 
+const SIGNAL_META_COLUMNS =
+  "id, source, url, title, text, author, engagement_metric, posted_at, fetched_at, cluster_key, drafted_idea_id, classified_as_complaint, problem_statement, domain, classification_confidence";
+const SIGNAL_FULL_COLUMNS = `${SIGNAL_META_COLUMNS}, embedding`;
+
 interface RawSignalRow {
   id: string;
   source: RawSignal["source"];
@@ -19,7 +23,7 @@ interface RawSignalRow {
   drafted_idea_id: string | null;
   // pgvector's text output over PostgREST ("[0.1,0.2,...]"), not a native
   // JSON array — see parseEmbeddingField and pgvector-migration-spec.md Phase F.
-  embedding: unknown;
+  embedding?: unknown;
   classified_as_complaint: boolean | null;
   problem_statement: string | null;
   domain: string | null;
@@ -39,7 +43,7 @@ function rowToSignal(row: RawSignalRow): RawSignal {
     fetchedAt: row.fetched_at,
     clusterKey: row.cluster_key,
     draftedIdeaId: row.drafted_idea_id,
-    embedding: parseEmbeddingField(row.embedding),
+    embedding: parseEmbeddingField(row.embedding ?? null),
     classifiedAsComplaint: row.classified_as_complaint,
     problemStatement: row.problem_statement,
     domain: row.domain,
@@ -180,15 +184,15 @@ export async function listSignalsPage(
 }
 
 /** Undrafted signals with no classification yet — classification's input pool. Never re-selects an already-classified signal. */
-export async function listUnclassifiedSignals(): Promise<RawSignal[]> {
+export async function listUnclassifiedSignals(limit = 5000): Promise<RawSignal[]> {
   const supabase = getSupabaseServerClient();
   const { data, error } = await supabase
     .from(TABLE)
-    .select("*")
+    .select(SIGNAL_META_COLUMNS)
     .is("drafted_idea_id", null)
     .is("classified_as_complaint", null)
-    .range(0, 5000)
-    .order("fetched_at", { ascending: false });
+    .order("fetched_at", { ascending: false })
+    .limit(limit);
 
   if (error) throw new Error(`listUnclassifiedSignals: ${error.message}`);
   return (data as RawSignalRow[]).map(rowToSignal);
@@ -247,7 +251,7 @@ export async function listUndraftedSignals(): Promise<RawSignal[]> {
   while (true) {
     const { data, error } = await supabase
       .from(TABLE)
-      .select("*")
+      .select(SIGNAL_FULL_COLUMNS)
       .is("drafted_idea_id", null)
       .range(from, from + PAGE_SIZE - 1)
       .order("fetched_at", { ascending: false });
@@ -260,6 +264,102 @@ export async function listUndraftedSignals(): Promise<RawSignal[]> {
   }
 
   return allRows.map(rowToSignal);
+}
+
+/**
+ * Undrafted, classified complaints meeting `confidenceFloor`, newest first.
+ * Avoids pulling unclassified signals and rejected non-complaints over the wire
+ * before clustering.
+ */
+export async function listComplaintSignalsForClustering(confidenceFloor: number): Promise<RawSignal[]> {
+  const supabase = getSupabaseServerClient();
+  const PAGE_SIZE = 1000;
+  let from = 0;
+  const allRows: RawSignalRow[] = [];
+
+  while (true) {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select(SIGNAL_FULL_COLUMNS)
+      .is("drafted_idea_id", null)
+      .eq("classified_as_complaint", true)
+      .gte("classification_confidence", confidenceFloor)
+      .range(from, from + PAGE_SIZE - 1)
+      .order("fetched_at", { ascending: false });
+
+    if (error) throw new Error(`listComplaintSignalsForClustering: ${error.message}`);
+    const rows = (data ?? []) as RawSignalRow[];
+    allRows.push(...rows);
+    if (rows.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+
+  return allRows.map(rowToSignal);
+}
+
+/** Fast exact counts of undrafted complaints vs non-complaints for pipeline telemetry. */
+export async function countUndraftedSignalBreakdown(): Promise<{
+  classifiedComplaint: number;
+  classifiedNonComplaint: number;
+}> {
+  const supabase = getSupabaseServerClient();
+  const [complaintsRes, nonComplaintsRes] = await Promise.all([
+    supabase
+      .from(TABLE)
+      .select("id", { count: "exact", head: true })
+      .is("drafted_idea_id", null)
+      .eq("classified_as_complaint", true),
+    supabase
+      .from(TABLE)
+      .select("id", { count: "exact", head: true })
+      .is("drafted_idea_id", null)
+      .eq("classified_as_complaint", false),
+  ]);
+
+  if (complaintsRes.error) throw new Error(`countUndraftedSignalBreakdown(true): ${complaintsRes.error.message}`);
+  if (nonComplaintsRes.error) throw new Error(`countUndraftedSignalBreakdown(false): ${nonComplaintsRes.error.message}`);
+
+  return {
+    classifiedComplaint: complaintsRes.count ?? 0,
+    classifiedNonComplaint: nonComplaintsRes.count ?? 0,
+  };
+}
+
+/** Lightweight projection for Guardian's Source ROI scoring (no text/embedding payloads). */
+export async function listSignalSourceOutcomes(): Promise<
+  { source: RawSignal["source"]; classifiedAsComplaint: boolean | null; draftedIdeaId: string | null }[]
+> {
+  const supabase = getSupabaseServerClient();
+  const PAGE_SIZE = 2000;
+  const MAX_ROWS = 20000;
+  let from = 0;
+  const out: { source: RawSignal["source"]; classifiedAsComplaint: boolean | null; draftedIdeaId: string | null }[] = [];
+
+  while (from < MAX_ROWS) {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select("source, classified_as_complaint, drafted_idea_id")
+      .order("fetched_at", { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+
+    if (error) throw new Error(`listSignalSourceOutcomes: ${error.message}`);
+    const rows = (data ?? []) as {
+      source: RawSignal["source"];
+      classified_as_complaint: boolean | null;
+      drafted_idea_id: string | null;
+    }[];
+    for (const r of rows) {
+      out.push({
+        source: r.source,
+        classifiedAsComplaint: r.classified_as_complaint,
+        draftedIdeaId: r.drafted_idea_id,
+      });
+    }
+    if (rows.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+
+  return out;
 }
 
 /**

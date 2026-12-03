@@ -7,6 +7,7 @@ import { listRecentPipelineRuns } from "@/lib/ingest/pipeline-runs-repository";
 import AdminShell from "../admin-shell";
 import { StatCard } from "./stat-card";
 import { LiveAnalyticsView } from "./live-analytics-view";
+import { BoardAnalyticsOverview } from "./board-overview";
 import { StatGrid, BreakdownGrid, BreakdownCard, PipelineTableCard, ProviderMixCard } from "./analytics-client";
 
 export const dynamic = "force-dynamic";
@@ -71,6 +72,8 @@ export default async function AnalyticsPage() {
       <div style={{ marginBottom: 20 }}>
         <LiveAnalyticsView initialData={liveData} initialWindow="24h" />
       </div>
+
+      <BoardAnalyticsOverview summary={summary} pipelineRuns={pipelineRuns} />
 
       <BreakdownGrid>
         <BreakdownCard title="Events by type" rows={summary.eventsByType} accent="violet" />

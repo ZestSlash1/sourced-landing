@@ -10,7 +10,9 @@ import { generateMissingEmbeddings } from "./embeddings";
 import { assertClassifierConfigured, logClassifierStartup } from "@/lib/llm/classifier";
 import { assertDraftGeneratorConfigured, logDraftGeneratorStartup } from "@/lib/llm/draft-generator";
 import {
-  listUndraftedSignals,
+  countUndraftedSignalBreakdown,
+  listComplaintSignalsForClustering,
+  listUnclassifiedSignals,
   markSignalsDrafted,
   persistClusterKeys,
   saveClassifications,
@@ -68,9 +70,11 @@ export async function runDraftPass(): Promise<DraftPassResult> {
   assertDraftGeneratorConfigured();
   logDraftGeneratorStartup();
 
-  const [signals, alreadyToday] = await Promise.all([listUndraftedSignals(), draftsCreatedToday()]);
+  const [unclassified, alreadyToday] = await Promise.all([
+    listUnclassifiedSignals(CLASSIFICATION_RUN_CAP),
+    draftsCreatedToday(),
+  ]);
 
-  const unclassified = signals.filter((s) => s.classifiedAsComplaint === null);
   const { results: classificationResults, stats: classificationStats } = await classifySignals(unclassified, {
     cap: CLASSIFICATION_RUN_CAP,
   });
@@ -88,25 +92,12 @@ export async function runDraftPass(): Promise<DraftPassResult> {
     classificationStats.errors.push(err instanceof Error ? err.message : String(err));
   }
 
-  const classificationBySignalId = new Map(classificationResults.map((r) => [r.signalId, r.result]));
-  for (const signal of signals) {
-    const c = classificationBySignalId.get(signal.id);
-    if (!c) continue;
-    signal.classifiedAsComplaint = c.isComplaint;
-    signal.problemStatement = c.problemStatement;
-    signal.domain = c.domain;
-    signal.classificationConfidence = c.confidence;
-  }
-
-  const classifiedComplaint = signals.filter((s) => s.classifiedAsComplaint === true).length;
-  const classifiedNonComplaint = signals.filter((s) => s.classifiedAsComplaint === false).length;
-
-  // Only classified complaints above the confidence floor ever reach
-  // embedding/clustering — everything else stays a stored, audit-visible
-  // singleton with no cluster_key.
-  const complaintSignals = signals.filter(
-    (s) => s.classifiedAsComplaint === true && (s.classificationConfidence ?? 0) >= CLASSIFICATION_CONFIDENCE_FLOOR,
-  );
+  const [complaintSignals, breakdown] = await Promise.all([
+    listComplaintSignalsForClustering(CLASSIFICATION_CONFIDENCE_FLOOR),
+    countUndraftedSignalBreakdown(),
+  ]);
+  const classifiedComplaint = breakdown.classifiedComplaint;
+  const classifiedNonComplaint = breakdown.classifiedNonComplaint;
 
   const { results: embeddingResults, stats: embeddingStats } = await generateMissingEmbeddings(complaintSignals);
   try {
@@ -215,7 +206,7 @@ export async function runDraftPass(): Promise<DraftPassResult> {
   const clusterSizeDistribution = sizeDistribution(clusters);
 
   console.log(
-    `[runDraftPass] signals=${signals.length} complaints=${classifiedComplaint} non-complaints=${classifiedNonComplaint} ` +
+    `[runDraftPass] complaintPool=${complaintSignals.length} complaints=${classifiedComplaint} non-complaints=${classifiedNonComplaint} ` +
       `embedded=${embeddingStats.generated} pairs=${stats.pairsCompared} clusters=${stats.clustersFormed} ` +
       `passing=${stats.clustersPassingBar} distribution=${JSON.stringify(clusterSizeDistribution)} drafted=${drafted}`,
   );

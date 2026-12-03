@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { POLLER_LIST } from "@/lib/ingest/poller-ids";
 import PipelineFlow from "./pipeline-flow";
@@ -93,6 +94,8 @@ export default function PipelineBanner() {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [showFlow, setShowFlow] = useState(false);
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const [crewStatus, setCrewStatus] = useState<{ workerOnline: boolean; activeAgent: string | null } | null>(null);
   const unmounted = useRef(false);
 
   const set = (key: string, step: Step) => setSteps((prev) => ({ ...prev, [key]: step }));
@@ -108,31 +111,50 @@ export default function PipelineBanner() {
   async function followJob(initial: DraftJob): Promise<boolean> {
     let job: DraftJob | null = initial;
     let failedPolls = 0;
-    while (job && (job.status === "queued" || job.status === "running")) {
-      set(DRAFT, { state: "running", detail: describeActiveJob(job) });
-      await sleep(JOB_POLL_MS);
-      if (unmounted.current) return false;
-      try {
-        job = await fetchJob(job.id);
-        failedPolls = 0;
-      } catch (err) {
-        // A flaky poll shouldn't abandon a job that's still running on falcon.
-        if (++failedPolls >= 3) {
-          set(DRAFT, { state: "error", detail: `lost track of job: ${err instanceof Error ? err.message : err}` });
-          return false;
+    try {
+      while (job && (job.status === "queued" || job.status === "running")) {
+        setActiveJobId(job.id);
+        set(DRAFT, { state: "running", detail: describeActiveJob(job) });
+        await sleep(JOB_POLL_MS);
+        if (unmounted.current) return false;
+        try {
+          job = await fetchJob(job.id);
+          failedPolls = 0;
+        } catch (err) {
+          // A flaky poll shouldn't abandon a job that's still running on falcon.
+          if (++failedPolls >= 3) {
+            set(DRAFT, { state: "error", detail: `lost track of job: ${err instanceof Error ? err.message : err}` });
+            return false;
+          }
         }
       }
+      if (!job) {
+        set(DRAFT, { state: "error", detail: "job disappeared" });
+        return false;
+      }
+      if (job.status === "error") {
+        set(DRAFT, { state: "error", detail: job.error ?? "failed on falcon" });
+        return false;
+      }
+      set(DRAFT, { state: "done", detail: job.result ? summarizeDraft(job.result) : "done" });
+      return true;
+    } finally {
+      if (!unmounted.current) setActiveJobId(null);
     }
-    if (!job) {
-      set(DRAFT, { state: "error", detail: "job disappeared" });
-      return false;
+  }
+
+  async function cancelActiveJob(): Promise<void> {
+    if (!activeJobId) return;
+    const jobId = activeJobId;
+    setActiveJobId(null);
+    try {
+      await callStage({ stage: "cancel", jobId });
+      set(DRAFT, { state: "error", detail: "cancelled" });
+    } catch (err) {
+      set(DRAFT, { state: "error", detail: err instanceof Error ? err.message : String(err) });
+    } finally {
+      if (!unmounted.current) setBusy(false);
     }
-    if (job.status === "error") {
-      set(DRAFT, { state: "error", detail: job.error ?? "failed on falcon" });
-      return false;
-    }
-    set(DRAFT, { state: "done", detail: job.result ? summarizeDraft(job.result) : "done" });
-    return true;
   }
 
   useEffect(() => {
@@ -150,8 +172,31 @@ export default function PipelineBanner() {
         }
       })
       .catch(() => {});
+
+    const fetchCrew = async () => {
+      try {
+        const res = await fetch("/api/admin/team", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          workerOnline?: boolean;
+          runtime?: { activeAgent?: string | null };
+        };
+        if (!unmounted.current) {
+          setCrewStatus({
+            workerOnline: Boolean(json.workerOnline),
+            activeAgent: json.runtime?.activeAgent ?? null,
+          });
+        }
+      } catch {
+        // Silent crew poll retry
+      }
+    };
+    void fetchCrew();
+    const crewTimer = setInterval(fetchCrew, 15_000);
+
     return () => {
       unmounted.current = true;
+      clearInterval(crewTimer);
     };
   }, []);
 
@@ -257,6 +302,25 @@ export default function PipelineBanner() {
             poll → classify → cluster → draft
           </span>
 
+          {crewStatus && (
+            <Link
+              href="/admin/team"
+              className="mono"
+              style={{
+                fontSize: 10.5,
+                padding: "2px 8px",
+                borderRadius: "var(--r-chip)",
+                textDecoration: "none",
+                background: crewStatus.workerOnline ? "rgba(16, 185, 129, 0.1)" : "rgba(255, 51, 102, 0.1)",
+                color: crewStatus.workerOnline ? "var(--lime)" : "var(--coral-deep)",
+                border: `1px solid ${crewStatus.workerOnline ? "rgba(16, 185, 129, 0.25)" : "rgba(255, 51, 102, 0.28)"}`,
+              }}
+            >
+              falcon: {crewStatus.workerOnline ? "online" : "offline"}
+              {crewStatus.activeAgent ? ` · crew: ${crewStatus.activeAgent}` : ""}
+            </Link>
+          )}
+
           {/* Compact inline status pills */}
           {(pollAll || draft) && (
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -321,6 +385,21 @@ export default function PipelineBanner() {
                 >
                   draft: {draft.state === "running" ? draft.detail ?? "running…" : draft.detail}
                 </span>
+              )}
+              {activeJobId && (
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-ghost mono"
+                  onClick={cancelActiveJob}
+                  style={{
+                    fontSize: 10.5,
+                    padding: "2px 8px",
+                    borderColor: "rgba(255, 51, 102, 0.35)",
+                    color: "var(--coral-deep)",
+                  }}
+                >
+                  Cancel
+                </button>
               )}
             </div>
           )}
