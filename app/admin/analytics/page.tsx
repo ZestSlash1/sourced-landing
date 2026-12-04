@@ -1,3 +1,4 @@
+import nextDynamic from "next/dynamic";
 import { redirect } from "next/navigation";
 import { Users, UserPlus, CreditCard, TrendingUp } from "lucide";
 import { requireAdmin } from "@/lib/auth/require-admin";
@@ -6,9 +7,31 @@ import { getLiveAnalytics } from "@/lib/analytics/live-queries";
 import { listRecentPipelineRuns } from "@/lib/ingest/pipeline-runs-repository";
 import AdminShell from "../admin-shell";
 import { StatCard } from "./stat-card";
-import { LiveAnalyticsView } from "./live-analytics-view";
 import { BoardAnalyticsOverview } from "./board-overview";
 import { StatGrid, BreakdownGrid, BreakdownCard, PipelineTableCard, ProviderMixCard } from "./analytics-client";
+
+const LiveAnalyticsView = nextDynamic(
+  () => import("./live-analytics-view").then((m) => m.LiveAnalyticsView),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="admin-card"
+        style={{
+          height: 360,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "var(--ink-soft)",
+          fontFamily: "'JetBrains Mono', monospace",
+          fontSize: 12,
+        }}
+      >
+        Loading live globe telemetry…
+      </div>
+    ),
+  },
+);
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;

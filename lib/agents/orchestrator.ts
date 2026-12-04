@@ -7,14 +7,22 @@ import { getAgentConfig, getAgentRuntime, updateAgentConfig, updateAgentRuntime 
 import { reportAgentFailure, reportAgentStageUpdate } from "./telegram-reporter";
 import { AGENT_IDS, type AgentId } from "./types";
 
-function shouldNotifyStageUpdate(agentId: AgentId, metrics: Record<string, number | string>): boolean {
-  if (agentId === "scout") return Number(metrics.lastInserted) > 0;
-  if (agentId === "triage") return Number(metrics.complaintsFound) > 0 || Number(metrics.embedded) >= 10;
-  if (agentId === "arbiter") return Number(metrics.approvedAdded) > 0 || Number(metrics.rejectedAdded) > 0;
-  return false;
+export function shouldNotifyStageUpdate(
+  _agentId: AgentId,
+  _metrics: Record<string, number | string>,
+  manual = false,
+): boolean {
+  // Routine autopilot ticks (Scout, Triage, Arbiter, Guardian) log to activityLog
+  // and roll up into the Studio Pulse. Only notify Telegram on explicit manual runs;
+  // high-signal outcomes (new drafts, launch packs, failures) have dedicated alerts.
+  return manual;
 }
 
-async function runSingleAgentWithTelemetry(agentId: AgentId, host: string): Promise<void> {
+async function runSingleAgentWithTelemetry(
+  agentId: AgentId,
+  host: string,
+  options?: { manual?: boolean },
+): Promise<void> {
   const started = Date.now();
   await updateAgentRuntime((prev) => ({
     ...prev,
@@ -64,7 +72,7 @@ async function runSingleAgentWithTelemetry(agentId: AgentId, host: string): Prom
         ...prev.activityLog,
       ],
     }));
-    if (shouldNotifyStageUpdate(agentId, metrics)) {
+    if (shouldNotifyStageUpdate(agentId, metrics, Boolean(options?.manual))) {
       const cfg = await getAgentConfig();
       await reportAgentStageUpdate(agentId, summary, cfg.quietAlerts);
     }
@@ -197,7 +205,7 @@ export async function runOrchestratorTick(host: string): Promise<{ didWork: bool
       delete nextReqs[requestedId];
       return { ...prev, runNowRequests: nextReqs };
     });
-    await runSingleAgentWithTelemetry(requestedId, host);
+    await runSingleAgentWithTelemetry(requestedId, host, { manual: true });
     return { didWork: true };
   }
 

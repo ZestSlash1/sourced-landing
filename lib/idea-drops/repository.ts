@@ -122,6 +122,49 @@ export async function listPublishedSlugsForSitemap(): Promise<{ slug: string; up
   return (data ?? []).map((row) => ({ slug: row.slug as string, updatedAt: row.updated_at as string }));
 }
 
+export interface AdminIdeaSummary {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  tags: string[];
+  status: IdeaDrop["status"];
+  tier: IdeaDrop["tier"];
+  featured: boolean;
+  demandScore: number;
+  evidenceCount: number;
+  updatedAt: string;
+  publishedAt: string | null;
+}
+
+const ADMIN_SUMMARY_COLUMNS =
+  "id, slug, title, category, tags, status, tier, featured, demand_score, updated_at, published_at, evidence";
+
+/** Lightweight projection for /admin directory — omits wide jsonb columns to keep RSC payloads tiny. */
+export async function listAllIdeasSummary(): Promise<AdminIdeaSummary[]> {
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select(ADMIN_SUMMARY_COLUMNS)
+    .order("updated_at", { ascending: false });
+
+  if (error) throw new Error(`listAllIdeasSummary: ${error.message}`);
+  return (data ?? []).map((row) => ({
+    id: row.id as string,
+    slug: row.slug as string,
+    title: row.title as string,
+    category: row.category as string,
+    tags: Array.isArray(row.tags) ? (row.tags as string[]) : [],
+    status: row.status as IdeaDrop["status"],
+    tier: row.tier as IdeaDrop["tier"],
+    featured: Boolean(row.featured),
+    demandScore: Number(row.demand_score ?? 0),
+    evidenceCount: Array.isArray(row.evidence) ? row.evidence.length : 0,
+    updatedAt: row.updated_at as string,
+    publishedAt: (row.published_at as string | null) ?? null,
+  }));
+}
+
 /** Every idea regardless of status, for the admin dashboard. Most recently updated first. */
 export async function listAllIdeas(): Promise<IdeaDrop[]> {
   const supabase = getSupabaseServerClient();

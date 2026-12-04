@@ -4,6 +4,7 @@
 // OpenRouter on any Ollama failure, and uses OpenRouter directly when
 // OLLAMA_URL is unset (Vercel cron, laptop off the home LAN).
 import { classifyViaOllama } from "./providers/ollama";
+import { classifyViaOmniRoute } from "./providers/omniroute";
 import { classifyViaOpenRouter } from "./providers/openrouter";
 import type { ProviderClassifyInput } from "./providers/types";
 
@@ -50,6 +51,31 @@ export function logClassifierStartup(): void {
 }
 
 export async function classify(input: ClassifierInput): Promise<ClassifierOutput> {
+  const omniRouteUrl = process.env.OMNIROUTE_URL;
+  const omniRouteKey = process.env.OMNIROUTE_API_KEY;
+  if (omniRouteUrl && omniRouteKey && process.env.OMNIROUTE_CLASSIFY !== "false") {
+    const start = Date.now();
+    try {
+      const result = await classifyViaOmniRoute(input, omniRouteUrl);
+      return {
+        isComplaint: result.isComplaint,
+        problemStatement: result.problemStatement,
+        domain: result.domain,
+        confidence: result.confidence,
+        provider: "ollama",
+        latencyMs: Date.now() - start,
+        tokens: result.tokens,
+        fellBack: false,
+        parseFailures: 0,
+      };
+    } catch (err) {
+      console.error(
+        `[classifier] OmniRoute failed for signal ${input.signalId}, falling back to Ollama:`,
+        err instanceof Error ? err.message : err,
+      );
+    }
+  }
+
   const ollamaUrl = process.env.OLLAMA_URL;
 
   if (ollamaUrl) {

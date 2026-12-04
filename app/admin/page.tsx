@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/require-admin";
-import { listAllIdeas } from "@/lib/idea-drops/repository";
+import { listAllIdeasSummary } from "@/lib/idea-drops/repository";
 import AdminShell from "./admin-shell";
 import IdeasList from "./ideas-list";
 
@@ -23,7 +23,7 @@ export default async function AdminDashboard() {
     );
   }
 
-  const ideas = await listAllIdeas();
+  const ideas = await listAllIdeasSummary();
   const totalCount = ideas.length;
   const publishedCount = ideas.filter((i) => i.status === "published").length;
   const pendingCount = ideas.filter((i) => i.status === "pending_review").length;

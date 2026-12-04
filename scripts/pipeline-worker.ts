@@ -42,6 +42,7 @@ function sleep(ms: number): Promise<void> {
 async function main() {
   const { canRunDraftInline } = await import("../lib/ingest/pipeline-jobs-repository");
   const { runOrchestratorTick } = await import("../lib/agents/orchestrator");
+  const { runOracleBridgeTick } = await import("../lib/oracle/collector");
   const { isTelegramConfigured } = await import("../lib/agents/state-store");
   const { startTelegramBotLoop } = await import("../lib/agents/telegram-bot");
 
@@ -59,6 +60,11 @@ async function main() {
   while (!stopping) {
     busy = true;
     let didWork = false;
+    try {
+      await runOracleBridgeTick(host);
+    } catch (err) {
+      console.error("[worker] oracle bridge failed:", err instanceof Error ? err.message : err);
+    }
     try {
       const res = await runOrchestratorTick(host);
       didWork = res.didWork;

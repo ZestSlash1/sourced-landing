@@ -4,7 +4,7 @@
 // is configured (falcon), falls back to OpenRouter on any OmniRoute failure
 // (one retry first), and uses OpenRouter directly when OMNIROUTE_URL is
 // unset (Vercel cron, laptop off the home LAN).
-import { generateDraftViaOmniRoute } from "./providers/omniroute";
+import { generateDraftViaOmniRoute, getOmniRouteDraftModels } from "./providers/omniroute";
 import { generateDraftViaOllama } from "./providers/ollama";
 import { generateDraftViaOpenRouter } from "./providers/openrouter";
 
@@ -55,11 +55,14 @@ export async function generateDraft(prompt: string): Promise<DraftGenerationOutp
 
   if (omniRouteUrl) {
     const start = Date.now();
-    // One retry before falling back — mirrors the classifier's tolerance for
-    // a single transient failure without immediately paying the fallback cost.
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const models = getOmniRouteDraftModels();
+    // Try each configured OmniRoute model; if only a single model is configured,
+    // retry it once for transient failures before falling back to Ollama/OpenRouter.
+    const attempts = models.length === 1 ? [models[0], models[0]] : models;
+    for (let i = 0; i < attempts.length; i++) {
+      const model = attempts[i];
       try {
-        const result = await generateDraftViaOmniRoute(prompt, omniRouteUrl);
+        const result = await generateDraftViaOmniRoute(prompt, omniRouteUrl, model);
         return {
           content: result.content,
           provider: "omniroute",
@@ -70,12 +73,12 @@ export async function generateDraft(prompt: string): Promise<DraftGenerationOutp
         };
       } catch (err) {
         console.error(
-          `[draft-generator] OmniRoute attempt ${attempt + 1} failed:`,
+          `[draft-generator] OmniRoute attempt ${i + 1}/${attempts.length} (${model}) failed:`,
           err instanceof Error ? err.message : err,
         );
       }
     }
-    console.error("[draft-generator] OmniRoute failed after retry, falling back to Ollama / OpenRouter");
+    console.error("[draft-generator] OmniRoute failed across all candidate models, falling back to Ollama / OpenRouter");
     fellBack = true;
   }
 

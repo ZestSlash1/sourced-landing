@@ -26,6 +26,7 @@ import {
   saveEmbeddings,
 } from "@/lib/ingest/raw-signals-repository";
 import { generateDistributionPack } from "./distribution-generator";
+import { omniRouteHeaders } from "@/lib/llm/providers/omniroute";
 import { computeBuildabilityScore, evaluateClusterWithSkeptic } from "./skeptic-gate";
 import {
   getAgentConfig,
@@ -51,9 +52,9 @@ export interface CrewRunOutput {
 const ORPHAN_EXPIRE_MS = 6 * 60 * 60 * 1000;
 const STALE_QUEUED_EXPIRE_MS = 24 * 60 * 60 * 1000;
 
-async function probeEndpoint(url: string): Promise<boolean> {
+async function probeEndpoint(url: string, headers?: Record<string, string>): Promise<boolean> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(6000) });
     return res.ok;
   } catch {
     return false;
@@ -389,7 +390,7 @@ async function runGuardian(): Promise<CrewRunOutput> {
     getAgentConfig(),
     getAgentRuntime(),
     ollamaUrl ? probeEndpoint(`${ollamaUrl.replace(/\/+$/, "")}/api/tags`) : Promise.resolve(false),
-    probeEndpoint(`${omnirouteUrl.replace(/\/+$/, "")}/v1/models`),
+    probeEndpoint(`${omnirouteUrl.replace(/\/+$/, "")}/v1/models`, omniRouteHeaders()),
     listSignalSourceOutcomes(),
     listPublishedIdeas(),
   ]);

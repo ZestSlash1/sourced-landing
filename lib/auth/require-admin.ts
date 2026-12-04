@@ -1,4 +1,5 @@
 import "server-only";
+import * as React from "react";
 import { getSupabaseAuthServerClient } from "@/lib/supabase/auth-server";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { recordSecurityIncident } from "@/lib/security/alerts";
@@ -13,7 +14,10 @@ export type AdminCheck = { ok: true } | { ok: false; status: 401 | 403 };
  *
  * 401 = no signed-in Supabase session. 403 = signed in, but not in `admins`.
  */
-export async function requireAdmin(): Promise<AdminCheck> {
+const withRequestCache: <T extends (...args: never[]) => unknown>(fn: T) => T =
+  typeof React.cache === "function" ? React.cache : (fn) => fn;
+
+export const requireAdmin = withRequestCache(async function requireAdmin(): Promise<AdminCheck> {
   const authClient = getSupabaseAuthServerClient();
   const {
     data: { user },
@@ -42,4 +46,4 @@ export async function requireAdmin(): Promise<AdminCheck> {
   }
 
   return { ok: true };
-}
+});

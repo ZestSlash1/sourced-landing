@@ -62,6 +62,9 @@ export async function generateDraftViaOllama(
   if (!ollamaUrl) throw new Error("Missing OLLAMA_URL environment variable.");
   const model = process.env.OLLAMA_DRAFT_MODEL ?? process.env.OLLAMA_CLASSIFIER_MODEL ?? "gemma3:4b";
 
+  const numCtx = Number(process.env.OLLAMA_DRAFT_NUM_CTX) || 16384;
+  const timeoutMs = Number(process.env.OLLAMA_DRAFT_TIMEOUT_MS) || 180_000;
+
   const res = await fetch(`${ollamaUrl}/api/generate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -70,9 +73,9 @@ export async function generateDraftViaOllama(
       prompt,
       format: "json",
       stream: false,
-      options: { temperature: 0.2, num_predict: 2048 },
+      options: { temperature: 0.2, num_predict: 2048, num_ctx: numCtx },
     }),
-    signal: AbortSignal.timeout(180_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!res.ok) {

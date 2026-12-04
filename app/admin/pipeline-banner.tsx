@@ -1,9 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { POLLER_LIST } from "@/lib/ingest/poller-ids";
-import PipelineFlow from "./pipeline-flow";
+
+const PipelineFlow = dynamic(() => import("./pipeline-flow"), { ssr: false });
 
 type StepState = "idle" | "running" | "done" | "error";
 

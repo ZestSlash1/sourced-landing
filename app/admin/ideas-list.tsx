@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, type Variants } from "framer-motion";
 import type { IdeaDrop } from "@/types/idea-drop";
+import type { AdminIdeaSummary } from "@/lib/idea-drops/repository";
 
 const STATUS_STYLE: Record<string, { fg: string; bg: string; border: string; label: string }> = {
   draft: {
@@ -52,9 +53,26 @@ type FilterStatus = "all" | "published" | "pending_review" | "draft";
 type TierFilter = "all" | "free" | "builder" | "studio";
 type SortOption = "demand-desc" | "signals-desc" | "updated-desc" | "title-asc";
 
-export default function IdeasList({ ideas }: { ideas: IdeaDrop[] }) {
+function toSummary(saved: IdeaDrop): AdminIdeaSummary {
+  return {
+    id: saved.id,
+    slug: saved.slug,
+    title: saved.title,
+    category: saved.category,
+    tags: Array.isArray(saved.tags) ? saved.tags : [],
+    status: saved.status,
+    tier: saved.tier,
+    featured: saved.featured,
+    demandScore: saved.demandScore,
+    evidenceCount: Array.isArray(saved.evidence) ? saved.evidence.length : 0,
+    updatedAt: saved.updatedAt,
+    publishedAt: saved.publishedAt ?? null,
+  };
+}
+
+export default function IdeasList({ ideas }: { ideas: AdminIdeaSummary[] }) {
   // Maintain local state synced from prop so inline quick actions update immediately!
-  const [localIdeas, setLocalIdeas] = useState<IdeaDrop[]>(ideas);
+  const [localIdeas, setLocalIdeas] = useState<AdminIdeaSummary[]>(ideas);
   useEffect(() => {
     setLocalIdeas(ideas);
   }, [ideas]);
@@ -129,7 +147,7 @@ export default function IdeasList({ ideas }: { ideas: IdeaDrop[] }) {
         return (b.demandScore ?? 0) - (a.demandScore ?? 0);
       }
       if (sortBy === "signals-desc") {
-        return (b.evidence?.length ?? 0) - (a.evidence?.length ?? 0);
+        return (b.evidenceCount ?? 0) - (a.evidenceCount ?? 0);
       }
       if (sortBy === "updated-desc") {
         const dateA = Date.parse(a.updatedAt || a.publishedAt || "1970-01-01");
@@ -162,7 +180,7 @@ export default function IdeasList({ ideas }: { ideas: IdeaDrop[] }) {
   }
 
   // Quick Action: Toggle featured with optimistic update
-  async function handleToggleFeatured(idea: IdeaDrop, e: React.MouseEvent) {
+  async function handleToggleFeatured(idea: AdminIdeaSummary, e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
 
@@ -186,7 +204,7 @@ export default function IdeasList({ ideas }: { ideas: IdeaDrop[] }) {
         throw new Error(typeof data.error === "string" ? data.error : `HTTP ${res.status}`);
       }
       const saved = (await res.json()) as IdeaDrop;
-      setLocalIdeas((prev) => prev.map((i) => (i.id === idea.id ? saved : i)));
+      setLocalIdeas((prev) => prev.map((i) => (i.id === idea.id ? toSummary(saved) : i)));
     } catch (err) {
       // Revert on error
       setLocalIdeas((prev) =>
@@ -199,7 +217,7 @@ export default function IdeasList({ ideas }: { ideas: IdeaDrop[] }) {
   }
 
   // Quick Action: Toggle status (e.g. published <-> draft, or pending -> published)
-  async function handleToggleStatus(idea: IdeaDrop, e: React.MouseEvent) {
+  async function handleToggleStatus(idea: AdminIdeaSummary, e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
 
@@ -224,7 +242,7 @@ export default function IdeasList({ ideas }: { ideas: IdeaDrop[] }) {
       }
       const saved = (await res.json()) as IdeaDrop;
       // Saved item may be "needs_evidence" if publication bar check failed
-      setLocalIdeas((prev) => prev.map((i) => (i.id === idea.id ? saved : i)));
+      setLocalIdeas((prev) => prev.map((i) => (i.id === idea.id ? toSummary(saved) : i)));
     } catch (err) {
       // Revert on error
       setLocalIdeas((prev) =>
@@ -611,7 +629,7 @@ export default function IdeasList({ ideas }: { ideas: IdeaDrop[] }) {
             {filteredIdeas.map((idea) => {
               const statusStyle = STATUS_STYLE[idea.status] ?? STATUS_STYLE.draft;
               const tierBadge = TIER_BADGE_STYLE[idea.tier] ?? TIER_BADGE_STYLE.free;
-              const signalsCount = idea.evidence?.length ?? 0;
+              const signalsCount = idea.evidenceCount ?? 0;
               const demandPercent = Math.min(100, Math.max(0, idea.demandScore ?? 0));
               const isMutating = mutatingId === idea.id;
 
