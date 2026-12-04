@@ -425,7 +425,7 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
                   </div>
                   <div
                     className="adm-mono"
-                    style={{ fontSize: 11, color: "var(--adm-violet-soft)", marginTop: 3 }}
+                    style={{ fontSize: 11, color: "var(--adm-text-2)", marginTop: 3 }}
                   >
                     {meta.role}
                   </div>
@@ -467,15 +467,16 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
                   borderTop: "1px solid var(--adm-border)",
                 }}
               >
-                <span>
+                <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   Last: {formatAge(rt.lastRunAt)} · {formatDuration(rt.lastDurationMs)}
                 </span>
-                <span>Runs: {rt.runsCount}</span>
+                <span style={{ whiteSpace: "nowrap", flexShrink: 0 }}>Runs: {rt.runsCount}</span>
               </div>
 
               {(rt.lastError || rt.lastSummary) && (
                 <div
                   className="adm-mono"
+                  title={rt.lastError ?? rt.lastSummary ?? undefined}
                   style={{
                     fontSize: 11,
                     padding: "8px 10px",
@@ -485,7 +486,10 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
                       rt.lastError ? "rgba(244, 63, 94, 0.28)" : "var(--adm-border)"
                     }`,
                     color: rt.lastError ? "var(--adm-rose-text)" : "var(--adm-text-2)",
-                    lineHeight: 1.4,
+                    lineHeight: 1.45,
+                    maxHeight: 74,
+                    overflowY: "auto",
+                    wordBreak: "break-word",
                   }}
                 >
                   {rt.lastError ?? rt.lastSummary}
@@ -637,8 +641,8 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
                 Guardian hasn&apos;t computed Source ROI yet. Click Run Now on Guardian.
               </p>
             ) : (
-              <div className="adm-table-wrap">
-                <table className="adm-table">
+              <div className="adm-table-wrap" style={{ overflowX: "auto" }}>
+                <table className="adm-table" style={{ fontSize: 12 }}>
                   <thead>
                     <tr>
                       <th>Source</th>
