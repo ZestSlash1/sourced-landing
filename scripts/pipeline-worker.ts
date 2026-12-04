@@ -12,7 +12,7 @@
  */
 import os from "node:os";
 import { config } from "dotenv";
-config({ path: ".env.local" });
+config({ path: ".env.local", override: true });
 
 // Bypass "server-only" for standalone tsx execution
 const serverOnlyPath = require.resolve("server-only");
