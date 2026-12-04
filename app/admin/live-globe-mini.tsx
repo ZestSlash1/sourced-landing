@@ -34,6 +34,94 @@ interface PositionedPoint extends LivePoint {
   _y?: number;
 }
 
+type Rgb = [number, number, number];
+
+interface GlobePalette {
+  canvas: string;
+  surface: string;
+  borderStrong: string;
+  violetRgb: Rgb;
+  emeraldRgb: Rgb;
+  text2Rgb: Rgb;
+  isLight: boolean;
+}
+
+function parseColorRgb(raw: string, fallback: Rgb): Rgb {
+  const value = raw.trim();
+  if (value.startsWith("#")) {
+    const hex = value.slice(1);
+    if (hex.length === 3) {
+      const r = parseInt(hex[0] + hex[0], 16);
+      const g = parseInt(hex[1] + hex[1], 16);
+      const b = parseInt(hex[2] + hex[2], 16);
+      if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) {
+        return [r, g, b];
+      }
+    } else if (hex.length >= 6) {
+      const r = parseInt(hex.slice(0, 2), 16);
+      const g = parseInt(hex.slice(2, 4), 16);
+      const b = parseInt(hex.slice(4, 6), 16);
+      if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) {
+        return [r, g, b];
+      }
+    }
+  }
+  const match = value.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (match) {
+    return [Number(match[1]), Number(match[2]), Number(match[3])];
+  }
+  return fallback;
+}
+
+function rgba(rgb: Rgb, alpha: number): string {
+  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+}
+
+function readGlobePalette(canvas: HTMLCanvasElement): GlobePalette {
+  const cs = getComputedStyle(canvas);
+  const canvasColor = cs.getPropertyValue("--adm-canvas").trim() || "#08090E";
+  const surfaceColor = cs.getPropertyValue("--adm-surface").trim() || "#0F1118";
+  const borderStrong =
+    cs.getPropertyValue("--adm-border-strong").trim() || "rgba(255, 255, 255, 0.13)";
+  const violetColor = cs.getPropertyValue("--adm-violet").trim() || "#7C3AED";
+  const emeraldColor = cs.getPropertyValue("--adm-emerald").trim() || "#10B981";
+  const text2Color = cs.getPropertyValue("--adm-text-2").trim() || "#9EA4B8";
+
+  const canvasRgb = parseColorRgb(canvasColor, [8, 9, 14]);
+  const luminance = 0.299 * canvasRgb[0] + 0.587 * canvasRgb[1] + 0.114 * canvasRgb[2];
+  const themeAttr = canvas.closest("[data-adm-theme]")?.getAttribute("data-adm-theme");
+  const isLight = themeAttr === "light" || luminance > 128;
+
+  return {
+    canvas: canvasColor,
+    surface: surfaceColor,
+    borderStrong,
+    violetRgb: parseColorRgb(violetColor, [124, 58, 237]),
+    emeraldRgb: parseColorRgb(emeraldColor, [16, 185, 129]),
+    text2Rgb: parseColorRgb(text2Color, [158, 164, 184]),
+    isLight,
+  };
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  );
+}
+
 function formatLocation(p: { city: string | null; country: string | null }): string {
   if (p.city && p.country) return `${p.city}, ${p.country}`;
   return p.city ?? p.country ?? "Unknown";
@@ -110,6 +198,7 @@ export default function LiveGlobeMini() {
     const path = geoPath(proj, ctx);
     const graticule = geoGraticule10();
     const arcs: MiniArc[] = [];
+    let palette = readGlobePalette(canvas);
 
     const visibleOnFront = (lon: number, lat: number) =>
       geoDistance([lon, lat], [-lambda, -phi]) < Math.PI / 2 - 0.01;
@@ -156,17 +245,7 @@ export default function LiveGlobeMini() {
       proj.rotate([lambda, phi]).scale(radius).translate([cx, cy]);
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle violet/emerald atmosphere rim
-      const atmo = ctx.createRadialGradient(cx, cy, radius * 0.88, cx, cy, radius * 1.24);
-      atmo.addColorStop(0, "rgba(124, 58, 237, 0.2)");
-      atmo.addColorStop(0.55, "rgba(16, 185, 129, 0.06)");
-      atmo.addColorStop(1, "rgba(8, 9, 14, 0)");
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius * 1.24, 0, Math.PI * 2);
-      ctx.fillStyle = atmo;
-      ctx.fill();
-
-      // Obsidian sphere body
+      // Sphere body derived from --adm-surface / --adm-canvas
       const sphereGrad = ctx.createRadialGradient(
         cx - radius * 0.34,
         cy - radius * 0.36,
@@ -175,9 +254,12 @@ export default function LiveGlobeMini() {
         cy,
         radius * 1.04,
       );
-      sphereGrad.addColorStop(0, "#191C2B");
-      sphereGrad.addColorStop(0.6, "#0E1019");
-      sphereGrad.addColorStop(1, "#07080C");
+      sphereGrad.addColorStop(0, palette.surface);
+      sphereGrad.addColorStop(0.7, palette.canvas);
+      sphereGrad.addColorStop(
+        1,
+        palette.isLight ? rgba(palette.text2Rgb, 0.08) : palette.canvas,
+      );
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.fillStyle = sphereGrad;
@@ -186,14 +268,14 @@ export default function LiveGlobeMini() {
       // Hairline sphere edge
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+      ctx.strokeStyle = palette.borderStrong;
       ctx.lineWidth = 1;
       ctx.stroke();
 
       // Subtle wireframe graticule
       ctx.beginPath();
       path(graticule);
-      ctx.strokeStyle = "rgba(167, 139, 250, 0.08)";
+      ctx.strokeStyle = rgba(palette.text2Rgb, palette.isLight ? 0.14 : 0.1);
       ctx.lineWidth = 0.65;
       ctx.stroke();
 
@@ -207,7 +289,10 @@ export default function LiveGlobeMini() {
         const lit = Math.max(0, Math.min(1, Math.cos(dist) * 1.15));
         ctx.beginPath();
         ctx.arc(projected[0], projected[1], 0.65 + 0.55 * lit, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(167, 139, 250, ${0.14 + 0.38 * lit})`;
+        ctx.fillStyle = rgba(
+          palette.violetRgb,
+          palette.isLight ? 0.22 + 0.42 * lit : 0.18 + 0.42 * lit,
+        );
         ctx.fill();
       }
 
@@ -241,7 +326,10 @@ export default function LiveGlobeMini() {
           ctx.beginPath();
           ctx.moveTo(segs[s - 1][0], segs[s - 1][1]);
           ctx.lineTo(segs[s][0], segs[s][1]);
-          ctx.strokeStyle = `rgba(16, 185, 129, ${(segs[s][2] ? 0.75 : 0.16) * fade})`;
+          ctx.strokeStyle = rgba(
+            palette.emeraldRgb,
+            (segs[s][2] ? 0.8 : 0.18) * fade,
+          );
           ctx.stroke();
         }
       }
@@ -258,23 +346,23 @@ export default function LiveGlobeMini() {
 
         const isActive = pt.activeNow > 0;
         const r = isActive ? 2.6 : 1.9;
-        const colorRgb = isActive ? "16, 185, 129" : "167, 139, 250";
+        const markerRgb = isActive ? palette.emeraldRgb : palette.violetRgb;
 
         if (isActive && !reducedMotion) {
           const ph = (t * 0.002 + pt.lat * 0.12) % (Math.PI * 2);
           const pulseR = r + (1 + Math.sin(ph)) * 3.2;
           ctx.beginPath();
           ctx.arc(projected[0], projected[1], pulseR, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(${colorRgb}, ${0.38 * (1 - (pulseR - r) / 6.4)})`;
+          ctx.strokeStyle = rgba(markerRgb, 0.4 * (1 - (pulseR - r) / 6.4));
           ctx.lineWidth = 1;
           ctx.stroke();
         }
 
         ctx.beginPath();
         ctx.arc(projected[0], projected[1], r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${colorRgb}, 0.95)`;
-        ctx.shadowColor = `rgba(${colorRgb}, 0.85)`;
-        ctx.shadowBlur = isActive ? 10 : 6;
+        ctx.fillStyle = rgba(markerRgb, 0.95);
+        ctx.shadowColor = rgba(markerRgb, palette.isLight ? 0.35 : 0.8);
+        ctx.shadowBlur = isActive ? 8 : 5;
         ctx.fill();
         ctx.shadowBlur = 0;
       }
@@ -336,6 +424,15 @@ export default function LiveGlobeMini() {
     const ro = new ResizeObserver(resize);
     ro.observe(stage);
 
+    const themeTarget = canvas.closest("[data-adm-theme]") ?? document.documentElement;
+    const mo = new MutationObserver(() => {
+      palette = readGlobePalette(canvas);
+    });
+    mo.observe(themeTarget, {
+      attributes: true,
+      attributeFilter: ["data-adm-theme"],
+    });
+
     canvas.addEventListener("pointerdown", onPointerDown);
     canvas.addEventListener("pointerup", onPointerUp);
     canvas.addEventListener("pointermove", onPointerMove);
@@ -355,6 +452,7 @@ export default function LiveGlobeMini() {
       stopped = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
+      mo.disconnect();
       clearInterval(arcTimer);
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointerup", onPointerUp);
@@ -392,15 +490,14 @@ export default function LiveGlobeMini() {
 
   return (
     <section className={styles.globeCard} aria-label="Live Global Pulse">
-      <div className={styles.globeAmbient} aria-hidden="true" />
-
       <div className={styles.globeHeader}>
         <div className={styles.globeTitleGroup}>
           <span className="adm-dot adm-dot-emerald is-pulsing" aria-hidden="true" />
           <span className={styles.globeTitle}>LIVE GLOBAL PULSE</span>
         </div>
         <Link href="/admin/analytics" className={styles.globeMapLink}>
-          Open Live Map →
+          <span>Open Live Map</span>
+          <ArrowRightIcon />
         </Link>
       </div>
 

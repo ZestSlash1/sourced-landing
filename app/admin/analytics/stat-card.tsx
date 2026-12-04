@@ -19,26 +19,25 @@ const OBSIDIAN_ACCENTS: Record<
   { color: string; dotClass: string; dotStyle?: React.CSSProperties; badgeClass: string }
 > = {
   violet: {
-    color: "var(--adm-violet-soft, #A78BFA)",
+    color: "var(--adm-violet-soft)",
     dotClass: "adm-dot adm-dot-violet",
     badgeClass: "adm-badge adm-badge-violet",
   },
   sky: {
-    color: "var(--adm-sky, #38BDF8)",
+    color: "var(--adm-sky)",
     dotClass: "adm-dot",
     dotStyle: {
-      background: "var(--adm-sky, #38BDF8)",
-      boxShadow: "0 0 8px rgba(56, 189, 248, 0.65)",
+      background: "var(--adm-sky)",
     },
     badgeClass: "adm-badge adm-badge-sky",
   },
   sun: {
-    color: "var(--adm-amber, #F59E0B)",
+    color: "var(--adm-amber)",
     dotClass: "adm-dot adm-dot-amber",
     badgeClass: "adm-badge adm-badge-amber",
   },
   coral: {
-    color: "var(--adm-rose, #F43F5E)",
+    color: "var(--adm-rose)",
     dotClass: "adm-dot adm-dot-rose",
     badgeClass: "adm-badge adm-badge-rose",
   },

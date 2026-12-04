@@ -10,11 +10,13 @@ import {
   Inbox,
   Layers,
   Menu,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   Server,
   Sparkles,
+  Sun,
 } from "lucide";
 import "./admin-v2.css";
 import SignOutButton from "./sign-out-button";
@@ -69,6 +71,7 @@ const ROUTE_LABELS: Record<AdminNavHref, string> = {
 };
 
 const SIDEBAR_STORAGE_KEY = "sourced.admin.sidebar.collapsed";
+const THEME_STORAGE_KEY = "sourced.admin.theme";
 
 export interface AdminShellProps {
   active: AdminNavHref;
@@ -94,14 +97,29 @@ export default function AdminShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [pipelineOpen, setPipelineOpen] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
       if (saved === "1") setCollapsed(true);
+      const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
     } catch {
       // Ignore storage access errors
     }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage access errors
+      }
+      return next;
+    });
   }, []);
 
   const toggleSidebar = useCallback(() => {
@@ -147,7 +165,7 @@ export default function AdminShell({
 
   return (
     <PipelineProvider>
-      <div className="adm-root adm-workspace">
+      <div className="adm-root adm-workspace" data-adm-theme={theme}>
         {mobileOpen && (
           <div
             className="adm-sidebar-backdrop"
@@ -315,6 +333,16 @@ export default function AdminShell({
                 onClick={() => setPipelineOpen(true)}
               />
 
+              <button
+                type="button"
+                className="adm-theme-toggle"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+                title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+              >
+                <MorphIcon icon={theme === "dark" ? Sun : Moon} size={14} strokeWidth={1.85} />
+              </button>
+
               {actions}
             </div>
           </header>
@@ -328,6 +356,7 @@ export default function AdminShell({
           onClose={() => setCmdkOpen(false)}
           onOpenPipeline={() => setPipelineOpen(true)}
           onToggleSidebar={toggleSidebar}
+          onToggleTheme={toggleTheme}
         />
 
         <PipelineCommandDrawer open={pipelineOpen} onOpenChange={setPipelineOpen} />

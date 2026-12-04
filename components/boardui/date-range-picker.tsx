@@ -131,9 +131,9 @@ export function DateRangePicker({ value, onApply, onCancel }: DateRangePickerPro
         style={{
           flex: 1,
           minWidth: 230,
-          background: "rgba(255, 255, 255, 0.025)",
-          border: "1px solid rgba(255, 255, 255, 0.06)",
-          borderRadius: 14,
+          background: "var(--adm-hover, rgba(255, 255, 255, 0.04))",
+          border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.08))",
+          borderRadius: 12,
           padding: 14,
         }}
       >
@@ -153,7 +153,7 @@ export function DateRangePicker({ value, onApply, onCancel }: DateRangePickerPro
               style={{
                 background: "transparent",
                 border: "none",
-                color: "var(--ink-soft, #9496A6)",
+                color: "var(--adm-text-2, #9EA4B8)",
                 cursor: "pointer",
                 fontSize: 14,
                 padding: "2px 6px",
@@ -164,7 +164,7 @@ export function DateRangePicker({ value, onApply, onCancel }: DateRangePickerPro
           ) : (
             <span style={{ width: 20 }} />
           )}
-          <span style={{ fontSize: 13, fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: "var(--adm-text, #F4F5F8)" }}>
             {MONTHS[m]} {y}
           </span>
           {showNext ? (
@@ -175,7 +175,7 @@ export function DateRangePicker({ value, onApply, onCancel }: DateRangePickerPro
               style={{
                 background: "transparent",
                 border: "none",
-                color: "var(--ink-soft, #9496A6)",
+                color: "var(--adm-text-2, #9EA4B8)",
                 cursor: "pointer",
                 fontSize: 14,
                 padding: "2px 6px",
@@ -190,7 +190,7 @@ export function DateRangePicker({ value, onApply, onCancel }: DateRangePickerPro
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, textAlign: "center" }}>
           {WEEKDAYS.map((wd) => (
-            <div key={wd} style={{ fontSize: 11, color: "var(--ink-soft, #9496A6)", paddingBottom: 4 }}>
+            <div key={wd} style={{ fontSize: 11, color: "var(--adm-text-3, #636A80)", paddingBottom: 4 }}>
               {wd}
             </div>
           ))}
@@ -215,16 +215,16 @@ export function DateRangePicker({ value, onApply, onCancel }: DateRangePickerPro
                   cursor: "pointer",
                   background:
                     isStart || isEnd
-                      ? "linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%)"
+                      ? "var(--adm-violet, #7C3AED)"
                       : inRange
-                        ? "rgba(124, 58, 237, 0.18)"
+                        ? "var(--adm-violet-bg, rgba(124, 58, 237, 0.12))"
                         : "transparent",
                   color:
                     isStart || isEnd
                       ? "#FFFFFF"
                       : inRange
-                        ? "#E4D4FF"
-                        : "var(--ink, #F4F4F6)",
+                        ? "var(--adm-violet-text, #C4B5FD)"
+                        : "var(--adm-text, #F4F5F8)",
                   fontWeight: isStart || isEnd ? 700 : 400,
                 }}
               >
@@ -241,10 +241,11 @@ export function DateRangePicker({ value, onApply, onCancel }: DateRangePickerPro
     <div
       style={{
         background: "var(--adm-surface, #0F1118)",
-        border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.07))",
+        border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.08))",
         borderRadius: 12,
         padding: 16,
-        boxShadow: "0 18px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04)",
+        boxShadow:
+          "var(--adm-shadow-lg, 0 20px 50px rgba(0, 0, 0, 0.55)), var(--adm-specular, inset 0 1px 0 rgba(255, 255, 255, 0.04))",
         display: "flex",
         flexDirection: "column",
         gap: 14,
@@ -260,7 +261,7 @@ export function DateRangePicker({ value, onApply, onCancel }: DateRangePickerPro
             gap: 4,
             minWidth: 118,
             paddingRight: 8,
-            borderRight: "1px solid rgba(255, 255, 255, 0.06)",
+            borderRight: "1px solid var(--adm-border, rgba(255, 255, 255, 0.08))",
           }}
         >
           {PRESETS.map((p) => {
@@ -278,8 +279,8 @@ export function DateRangePicker({ value, onApply, onCancel }: DateRangePickerPro
                   padding: "6px 10px",
                   borderRadius: 8,
                   border: "none",
-                  background: active ? "rgba(139, 92, 246, 0.16)" : "transparent",
-                  color: active ? "#DDD6FE" : "var(--ink-soft, #9496A6)",
+                  background: active ? "var(--adm-violet-bg, rgba(124, 58, 237, 0.12))" : "transparent",
+                  color: active ? "var(--adm-violet-text, #C4B5FD)" : "var(--adm-text-2, #9EA4B8)",
                   fontSize: 12.5,
                   fontWeight: active ? 600 : 400,
                   cursor: "pointer",
@@ -300,7 +301,7 @@ export function DateRangePicker({ value, onApply, onCancel }: DateRangePickerPro
 
       {/* Footer Actions */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        <span className="mono" style={{ fontSize: 11.5, color: "var(--ink-soft, #9496A6)" }}>
+        <span className="mono" style={{ fontSize: 11.5, color: "var(--adm-text-2, #9EA4B8)" }}>
           {draft.start.toLocaleDateString()} → {draft.end.toLocaleDateString()}
         </span>
         <div style={{ display: "flex", gap: 8 }}>

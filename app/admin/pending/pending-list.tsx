@@ -39,6 +39,17 @@ const TIER_BADGE: Record<IdeaDrop["tier"], string> = {
   studio: "adm-badge adm-badge-emerald",
 };
 
+function formatQueueDate(raw?: string | null): string {
+  if (!raw) return "—";
+  const ts = Date.parse(raw);
+  if (Number.isNaN(ts)) return "—";
+  return new Date(ts).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[] }) {
   const [ideas, setIdeas] = useState<IdeaDrop[]>(initialIdeas);
   const [filter, setFilter] = useState<FilterCategory>("all");
@@ -293,6 +304,7 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
             const isQuickEditing = quickEditingId === idea.id;
             const hasCompetitor = idea.competitiveLandscape?.verdict === "close_competitor_exists";
             const demandClamped = Math.min(100, Math.max(0, idea.demandScore || 0));
+            const dateLabel = formatQueueDate(idea.updatedAt || idea.publishedAt);
 
             return (
               <motion.article
@@ -307,19 +319,9 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                   <div className={styles.triageTitleBlock}>
                     <div className={styles.triageTitleRow}>
                       <h2 className={styles.triageTitle}>{idea.title}</h2>
-                      <span className={crossPlatform ? "adm-badge adm-badge-violet" : "adm-badge adm-badge-neutral"}>
-                        {crossPlatform && <MorphIcon icon={Zap} size={11} />}
-                        {crossPlatform ? `${platformCount}+ Platforms` : "1 Platform"}
-                      </span>
                       <span className={TIER_BADGE[idea.tier] ?? "adm-badge adm-badge-neutral"}>
                         {idea.tier}
                       </span>
-                      {hasCompetitor && (
-                        <span className="adm-badge adm-badge-rose">
-                          <MorphIcon icon={AlertTriangle} size={11} />
-                          Close Competitor
-                        </span>
-                      )}
                     </div>
 
                     <div className={styles.triageMeta}>
@@ -329,15 +331,30 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                         <span>Demand</span>
                         <span className={styles.demandValue}>{idea.demandScore}/100</span>
                         <span className={styles.demandTrack} aria-hidden="true">
-                          <span className={styles.demandFill} style={{ width: `${demandClamped}%` }} />
+                          <span
+                            className={`${styles.demandFill} ${
+                              demandClamped >= 80 ? styles.demandFillHigh : ""
+                            }`}
+                            style={{ width: `${demandClamped}%` }}
+                          />
                         </span>
                       </span>
                       <span className={styles.metaSep}>·</span>
+                      <span className={crossPlatform ? styles.metaCross : undefined}>
+                        {crossPlatform && <MorphIcon icon={Zap} size={11} />}
+                        {crossPlatform ? `${platformCount}+ platforms` : "1 platform"}
+                      </span>
+                      <span className={styles.metaSep}>·</span>
                       <span>{idea.evidence?.length || 0} signals</span>
-                      {idea.tags && idea.tags.length > 0 && (
+                      <span className={styles.metaSep}>·</span>
+                      <span>{dateLabel}</span>
+                      {hasCompetitor && (
                         <>
                           <span className={styles.metaSep}>·</span>
-                          <span>{idea.tags.slice(0, 4).join(", ")}{idea.tags.length > 4 ? ` +${idea.tags.length - 4}` : ""}</span>
+                          <span className={styles.metaCompetitor}>
+                            <MorphIcon icon={AlertTriangle} size={11} />
+                            Close competitor
+                          </span>
                         </>
                       )}
                     </div>
@@ -450,7 +467,7 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                       </div>
 
                       {quickEditError && (
-                        <p style={{ color: "var(--adm-rose)", fontSize: 12, margin: 0 }}>
+                        <p style={{ color: "var(--adm-rose-text)", fontSize: 12, margin: 0 }}>
                           {quickEditError}
                         </p>
                       )}

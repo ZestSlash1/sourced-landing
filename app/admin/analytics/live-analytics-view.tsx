@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { geoContains, geoDistance, geoInterpolate, geoOrthographic } from "d3-geo";
+import { geoContains, geoDistance, geoGraticule, geoInterpolate, geoOrthographic, geoPath } from "d3-geo";
 import * as topojson from "topojson-client";
 import type { LiveAnalytics, LivePoint, LiveWindow } from "@/lib/analytics/live-queries";
 import styles from "./live.module.css";
@@ -30,10 +30,17 @@ interface GlobeColors {
   sphere1: string;
   sphere2: string;
   atmo: string;
+  atmoA: number;
   dot: string;
   dotA: number;
+  graticule: string;
+  graticuleA: number;
+  rim: string;
+  rimA: number;
   arc: string;
   marker: string;
+  star: string;
+  starA: number;
 }
 
 function secondsAgoLabel(s: number): string {
@@ -42,16 +49,29 @@ function secondsAgoLabel(s: number): string {
 }
 
 function readGlobeColors(el: HTMLElement): GlobeColors {
-  const css = (k: string) => getComputedStyle(el).getPropertyValue(k).trim();
+  const style = getComputedStyle(el);
+  const css = (k: string) => {
+    let v = style.getPropertyValue(k).trim();
+    const match = v.match(/^var\(\s*(--[^,\s)]+)/);
+    if (match) v = style.getPropertyValue(match[1]).trim();
+    return v;
+  };
   return {
-    sphere0: css("--sphere0") || "#161A27",
+    sphere0: css("--sphere0") || "#151822",
     sphere1: css("--sphere1") || "#0F1118",
     sphere2: css("--sphere2") || "#08090E",
     atmo: css("--atmo") || "124, 58, 237",
+    atmoA: parseFloat(css("--atmoA")) || 0.24,
     dot: css("--dot") || "167, 139, 250",
     dotA: parseFloat(css("--dotA")) || 0.62,
+    graticule: css("--graticule") || "167, 139, 250",
+    graticuleA: parseFloat(css("--graticuleA")) || 0.08,
+    rim: css("--rim") || "167, 139, 250",
+    rimA: parseFloat(css("--rimA")) || 0.16,
     arc: css("--arc") || "16, 185, 129",
     marker: css("--marker") || "244, 245, 248",
+    star: css("--star") || "196, 181, 253",
+    starA: parseFloat(css("--starA")) || 0.45,
   };
 }
 
@@ -150,6 +170,8 @@ export function LiveAnalyticsView({
     let stopped = false;
 
     const proj = geoOrthographic();
+    const graticule = geoGraticule().step([30, 30])();
+    const pathGen = geoPath(proj, ctx);
     const arcs: Arc[] = [];
     const stars = Array.from({ length: 180 }, () => ({
       x: Math.random(),
@@ -159,7 +181,16 @@ export function LiveAnalyticsView({
       s: 0.4 + Math.random() * 0.7,
     }));
 
-    const T = readGlobeColors(page);
+    let T = readGlobeColors(page);
+    const themeRoot = page.closest("[data-adm-theme]");
+    const mo = themeRoot
+      ? new MutationObserver(() => {
+          T = readGlobeColors(page);
+        })
+      : null;
+    if (themeRoot && mo) {
+      mo.observe(themeRoot, { attributes: true, attributeFilter: ["data-adm-theme"] });
+    }
 
     const vis = (lon: number, lat: number) =>
       geoDistance([lon, lat], [-lambda, -phi]) < Math.PI / 2 - 0.005;
@@ -203,7 +234,7 @@ export function LiveAnalyticsView({
         const a = 0.2 + 0.5 * (0.5 + 0.5 * Math.sin(t * 0.0012 * s.s + s.p));
         ctx!.beginPath();
         ctx!.arc(s.x * W, s.y * H, s.r, 0, 6.283);
-        ctx!.fillStyle = `rgba(196, 181, 253, ${a * 0.45})`;
+        ctx!.fillStyle = `rgba(${T.star}, ${a * T.starA})`;
         ctx!.fill();
       }
 
@@ -223,19 +254,26 @@ export function LiveAnalyticsView({
       ctx!.fillStyle = g;
       ctx!.fill();
 
+      // Subtle latitude/longitude graticules clipped to the visible hemisphere
+      ctx!.beginPath();
+      pathGen(graticule);
+      ctx!.strokeStyle = `rgba(${T.graticule}, ${T.graticuleA})`;
+      ctx!.lineWidth = 0.75;
+      ctx!.stroke();
+
       // Subtle rim hairline around sphere
       ctx!.beginPath();
       ctx!.arc(cx, cy, R, 0, 6.283);
-      ctx!.strokeStyle = "rgba(167, 139, 250, 0.16)";
+      ctx!.strokeStyle = `rgba(${T.rim}, ${T.rimA})`;
       ctx!.lineWidth = 1;
       ctx!.stroke();
 
-      const ag = ctx!.createRadialGradient(cx, cy, R * 0.94, cx, cy, R * 1.3);
-      ag.addColorStop(0, `rgba(${T.atmo}, 0.24)`);
-      ag.addColorStop(0.5, `rgba(${T.atmo}, 0.08)`);
+      const ag = ctx!.createRadialGradient(cx, cy, R * 0.94, cx, cy, R * 1.24);
+      ag.addColorStop(0, `rgba(${T.atmo}, ${T.atmoA})`);
+      ag.addColorStop(0.5, `rgba(${T.atmo}, ${(T.atmoA * 0.33).toFixed(3)})`);
       ag.addColorStop(1, `rgba(${T.atmo}, 0)`);
       ctx!.beginPath();
-      ctx!.arc(cx, cy, R * 1.3, 0, 6.283);
+      ctx!.arc(cx, cy, R * 1.24, 0, 6.283);
       ctx!.fillStyle = ag;
       ctx!.fill();
 
@@ -319,7 +357,7 @@ export function LiveAnalyticsView({
         if (hover === c) {
           ctx!.beginPath();
           ctx!.arc(p[0], p[1], base + 5, 0, 6.283);
-          ctx!.strokeStyle = "rgba(255, 255, 255, 0.85)";
+          ctx!.strokeStyle = `rgba(${T.marker}, 0.85)`;
           ctx!.lineWidth = 1.3;
           ctx!.stroke();
         }
@@ -413,6 +451,7 @@ export function LiveAnalyticsView({
       stopped = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
+      mo?.disconnect();
       clearInterval(arcInterval);
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointerup", onPointerUp);

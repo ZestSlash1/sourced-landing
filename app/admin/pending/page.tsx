@@ -68,7 +68,7 @@ export default async function PendingReviewPage() {
               <span>Cross-Platform (2+)</span>
               <span className="adm-dot adm-dot-violet" />
             </div>
-            <div className="adm-kpi-value" style={{ color: "var(--adm-violet-soft)" }}>
+            <div className="adm-kpi-value" style={{ color: "var(--adm-violet-text)" }}>
               {multiPlatformCount}
             </div>
             <div className="adm-kpi-meta">multi-source corroborated</div>
@@ -95,7 +95,7 @@ export default async function PendingReviewPage() {
             <div
               className="adm-kpi-value"
               style={{
-                color: competitorFlaggedCount > 0 ? "#FB7185" : "#34D399",
+                color: competitorFlaggedCount > 0 ? "var(--adm-rose-text)" : "var(--adm-emerald-text)",
               }}
             >
               {competitorFlaggedCount}

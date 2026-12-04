@@ -48,10 +48,11 @@ export function RadialRingsChart({
     <div
       style={{
         background: "var(--adm-surface, #0F1118)",
-        border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.07))",
+        border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.08))",
         borderRadius: 12,
         padding: "18px 20px",
-        boxShadow: "0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04)",
+        boxShadow:
+          "var(--adm-specular, inset 0 1px 0 rgba(255, 255, 255, 0.04)), var(--adm-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.25))",
         display: "flex",
         flexDirection: "column",
         gap: 16,
@@ -60,7 +61,7 @@ export function RadialRingsChart({
       {/* Header */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
         <div>
-          <div style={{ fontSize: 12.5, fontWeight: 500, color: "var(--ink-soft, #9496A6)", marginBottom: 4 }}>
+          <div style={{ fontSize: 12.5, fontWeight: 500, color: "var(--adm-text-2, #9EA4B8)", marginBottom: 4 }}>
             {title}
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -69,7 +70,7 @@ export function RadialRingsChart({
               style={{
                 fontSize: 26,
                 fontWeight: 700,
-                color: "var(--ink, #F4F4F6)",
+                color: "var(--adm-text, #F4F5F8)",
                 letterSpacing: "-0.02em",
                 fontVariantNumeric: "tabular-nums",
               }}
@@ -82,7 +83,9 @@ export function RadialRingsChart({
                 style={{
                   fontSize: 11.5,
                   fontWeight: 600,
-                  color: deltaPositive ? "#10B981" : "#F43F5E",
+                  color: deltaPositive
+                    ? "var(--adm-emerald-text, #34D399)"
+                    : "var(--adm-rose-text, #FDA4AF)",
                   fontVariantNumeric: "tabular-nums",
                 }}
               >
@@ -102,9 +105,9 @@ export function RadialRingsChart({
               gap: 6,
               padding: "5px 10px",
               borderRadius: 9,
-              background: "rgba(255, 255, 255, 0.04)",
-              border: "1px solid rgba(255, 255, 255, 0.09)",
-              color: "var(--ink-soft, #9496A6)",
+              background: "var(--adm-elevated, #151822)",
+              border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.08))",
+              color: "var(--adm-text-2, #9EA4B8)",
               fontSize: 11.5,
               fontWeight: 500,
               cursor: onTimeframeClick ? "pointer" : "default",
@@ -146,7 +149,7 @@ export function RadialRingsChart({
                   cy={cy}
                   r={r}
                   fill="none"
-                  stroke="rgba(255, 255, 255, 0.055)"
+                  stroke="var(--adm-track, rgba(255, 255, 255, 0.06))"
                   strokeWidth={strokeWidth}
                 />
                 <motion.circle
@@ -173,7 +176,7 @@ export function RadialRingsChart({
                 x={cx}
                 y={cy - 4}
                 textAnchor="middle"
-                fill="#F4F4F6"
+                fill="var(--adm-text, #F4F5F8)"
                 fontSize={14}
                 fontWeight={700}
                 fontFamily="JetBrains Mono, monospace"
@@ -184,7 +187,7 @@ export function RadialRingsChart({
                 x={cx}
                 y={cy + 12}
                 textAnchor="middle"
-                fill="#9496A6"
+                fill="var(--adm-text-2, #9EA4B8)"
                 fontSize={10}
               >
                 {topItems[hoveredIdx].label.slice(0, 12)}
@@ -232,7 +235,7 @@ export function RadialRingsChart({
                 <span
                   style={{
                     fontSize: 11.5,
-                    color: "var(--ink-soft, #9496A6)",
+                    color: "var(--adm-text-2, #9EA4B8)",
                     whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
@@ -246,7 +249,7 @@ export function RadialRingsChart({
                 style={{
                   fontSize: 13.5,
                   fontWeight: 600,
-                  color: "var(--ink, #F4F4F6)",
+                  color: "var(--adm-text, #F4F5F8)",
                   paddingLeft: 13,
                   fontVariantNumeric: "tabular-nums",
                 }}

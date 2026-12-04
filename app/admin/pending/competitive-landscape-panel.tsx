@@ -206,7 +206,7 @@ export default function CompetitiveLandscapePanel({
       </AnimatePresence>
 
       {error && (
-        <p style={{ color: "var(--adm-rose)", fontSize: 12, margin: "6px 0 0" }}>
+        <p style={{ color: "var(--adm-rose-text)", fontSize: 12, margin: "6px 0 0" }}>
           {error}
         </p>
       )}

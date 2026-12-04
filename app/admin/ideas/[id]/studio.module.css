@@ -8,7 +8,7 @@
   z-index: 30;
   margin: -24px -32px 24px;
   padding: 12px 32px;
-  background: rgba(11, 12, 18, 0.9);
+  background: var(--adm-topbar-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--adm-border);
@@ -77,13 +77,13 @@
 .alertRose {
   background: var(--adm-rose-bg);
   border: 1px solid rgba(244, 63, 94, 0.32);
-  color: #FDA4AF;
+  color: var(--adm-rose-text);
 }
 
 .alertEmerald {
   background: var(--adm-emerald-bg);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  color: #6EE7B7;
+  color: var(--adm-emerald-text);
 }
 
 .studioBody {
@@ -156,7 +156,6 @@
   width: 2px;
   background: var(--adm-violet);
   border-radius: 0 2px 2px 0;
-  box-shadow: 0 0 8px rgba(124, 58, 237, 0.75);
 }
 
 .railItemLeft {
@@ -178,13 +177,13 @@
   color: var(--adm-text-3);
   padding: 1px 6px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--adm-hover);
   flex-shrink: 0;
 }
 
 .railItemActive .railCount {
-  color: var(--adm-violet-soft);
-  background: rgba(124, 58, 237, 0.18);
+  color: var(--adm-violet-text);
+  background: var(--adm-violet-bg);
 }
 
 .editorCanvas {
@@ -326,7 +325,7 @@
   padding: 12px 14px;
   border-radius: var(--adm-r-md);
   border: 1px solid var(--adm-border);
-  background: #0B0D14;
+  background: var(--adm-code-bg);
   color: var(--adm-text);
   font-family: var(--adm-font-mono);
   font-size: 12.5px;
@@ -338,7 +337,7 @@
 .codeEditor:focus {
   outline: none;
   border-color: var(--adm-border-focus);
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14);
+  box-shadow: 0 0 0 3px var(--adm-violet-bg);
 }
 
 .codeEditorError {

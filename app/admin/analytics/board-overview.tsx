@@ -7,7 +7,13 @@ import { RadialRingsChart } from "@/components/boardui/radial-rings-chart";
 import { PillBarChart, type PillBarSeries } from "@/components/boardui/pill-bar-chart";
 import { DateRangePicker, type DateRangeValue } from "@/components/boardui/date-range-picker";
 
-const RING_PALETTE = ["#7C3AED", "#10B981", "#38BDF8", "#A78BFA", "#F59E0B"];
+const RING_PALETTE = [
+  "var(--adm-violet)",
+  "var(--adm-emerald)",
+  "var(--adm-sky)",
+  "var(--adm-violet-soft)",
+  "var(--adm-amber)",
+];
 
 export function BoardAnalyticsOverview({
   summary,
@@ -171,28 +177,24 @@ export function BoardAnalyticsOverview({
           alignItems: "stretch",
         }}
       >
-        <div className="adm-card-tight" style={{ padding: 0, border: "none", background: "transparent", boxShadow: "none" }}>
-          <RadialRingsChart
-            title="Events & Traffic Mix"
-            total={summary.uniqueSessions}
-            deltaLabel={
-              summary.conversionRate !== null
-                ? `${summary.conversionRate.toFixed(1)}% conv`
-                : `${summary.signups} signups`
-            }
-            timeframeLabel={`Last ${summary.windowDays}d`}
-            items={radialItems}
-            onTimeframeClick={() => setPickerOpen((o) => !o)}
-          />
-        </div>
+        <RadialRingsChart
+          title="Events & Traffic Mix"
+          total={summary.uniqueSessions}
+          deltaLabel={
+            summary.conversionRate !== null
+              ? `${summary.conversionRate.toFixed(1)}% conv`
+              : `${summary.signups} signups`
+          }
+          timeframeLabel={`Last ${summary.windowDays}d`}
+          items={radialItems}
+          onTimeframeClick={() => setPickerOpen((o) => !o)}
+        />
 
-        <div className="adm-card-tight" style={{ padding: 0, border: "none", background: "transparent", boxShadow: "none" }}>
-          <PillBarChart
-            title="Pipeline Yield"
-            series={pillSeries}
-            accent="violet"
-          />
-        </div>
+        <PillBarChart
+          title="Pipeline Yield"
+          series={pillSeries}
+          accent="violet"
+        />
       </div>
     </section>
   );

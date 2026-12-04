@@ -5,6 +5,44 @@ import { motion } from "framer-motion";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import "../admin-v2.css";
 
+function ArrowRightIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  );
+}
+
+function XIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  );
+}
+
 /**
  * Single-admin operations portal.
  * Authenticates against the `admins` allowlist via requireAdmin() once redirected to /admin.
@@ -60,28 +98,10 @@ export default function AdminLoginPage() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background:
-          "radial-gradient(680px 360px at 50% 24%, rgba(124, 58, 237, 0.14), transparent 72%), #08090E",
+        background: "var(--adm-canvas)",
         padding: "24px",
-        position: "relative",
-        overflow: "hidden",
       }}
     >
-      {/* Subtle hairline grid */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage:
-            "linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-          maskImage: "radial-gradient(circle at 50% 42%, black 20%, transparent 78%)",
-          WebkitMaskImage: "radial-gradient(circle at 50% 42%, black 20%, transparent 78%)",
-          pointerEvents: "none",
-        }}
-      />
-
       <motion.form
         onSubmit={handleSubmit}
         className="adm-card"
@@ -91,11 +111,9 @@ export default function AdminLoginPage() {
           maxWidth: 400,
           padding: "28px 28px 24px",
           background: "var(--adm-surface)",
-          border: "1px solid var(--adm-border-strong)",
+          border: "1px solid var(--adm-border)",
           borderRadius: "var(--adm-r-xl)",
-          boxShadow:
-            "0 24px 64px rgba(0, 0, 0, 0.65), 0 0 48px rgba(124, 58, 237, 0.08), var(--adm-specular)",
-          zIndex: 1,
+          boxShadow: "var(--adm-shadow-sm)",
         }}
         initial={{ opacity: 0, y: 12 }}
         animate={
@@ -210,7 +228,8 @@ export default function AdminLoginPage() {
                 className="adm-btn adm-btn-primary adm-btn-sm"
                 style={{ flex: 1 }}
               >
-                Open Dashboard →
+                <span>Open Dashboard</span>
+                <ArrowRightIcon />
               </button>
               <button
                 type="button"
@@ -287,7 +306,7 @@ export default function AdminLoginPage() {
             className="adm-mono"
             style={{
               fontSize: 12,
-              color: "#FDA4AF",
+              color: "var(--adm-rose-text)",
               background: "var(--adm-rose-bg)",
               border: "1px solid rgba(244, 63, 94, 0.3)",
               borderRadius: "var(--adm-r-sm)",
@@ -298,7 +317,9 @@ export default function AdminLoginPage() {
               gap: 8,
             }}
           >
-            <span style={{ color: "var(--adm-rose)", fontWeight: 700 }}>✕</span>
+            <span style={{ color: "var(--adm-rose)", display: "inline-flex", flexShrink: 0 }}>
+              <XIcon />
+            </span>
             <span>{error}</span>
           </div>
         )}
@@ -334,7 +355,10 @@ export default function AdminLoginPage() {
               <span>Authenticating…</span>
             </>
           ) : (
-            <span>Authenticate Clearance →</span>
+            <>
+              <span>Authenticate Clearance</span>
+              <ArrowRightIcon />
+            </>
           )}
         </button>
 

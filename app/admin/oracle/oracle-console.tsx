@@ -215,10 +215,10 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
     const usedGb = Number((telemetry.memUsedBytes / 1024 ** 3).toFixed(1));
     const availGb = Number((telemetry.memAvailableBytes / 1024 ** 3).toFixed(1));
     return [
-      { label: `RAM Used (${usedGb}G)`, value: Math.max(1, Math.round(telemetry.memPct)), color: "#7C3AED" },
-      { label: `RAM Free (${availGb}G)`, value: Math.max(1, Math.round(100 - telemetry.memPct)), color: "#38BDF8" },
-      { label: `Disk Used (${telemetry.diskPct}%)`, value: Math.max(1, telemetry.diskPct), color: "#F59E0B" },
-      { label: `Docker (${runningDockerCount}/${telemetry.docker.length || 1})`, value: Math.max(1, runningDockerCount * 4), color: "#10B981" },
+      { label: `RAM Used (${usedGb}G)`, value: Math.max(1, Math.round(telemetry.memPct)), color: "var(--adm-violet)" },
+      { label: `RAM Free (${availGb}G)`, value: Math.max(1, Math.round(100 - telemetry.memPct)), color: "var(--adm-sky)" },
+      { label: `Disk Used (${telemetry.diskPct}%)`, value: Math.max(1, telemetry.diskPct), color: "var(--adm-amber)" },
+      { label: `Docker (${runningDockerCount}/${telemetry.docker.length || 1})`, value: Math.max(1, runningDockerCount * 4), color: "var(--adm-emerald)" },
     ];
   }, [telemetry, runningDockerCount]);
 
@@ -376,7 +376,11 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
               : pendingCommands.length > 0
                 ? "1px solid rgba(167, 139, 250, 0.32)"
                 : "1px solid rgba(16, 185, 129, 0.32)",
-            color: errorMsg ? "#FDA4AF" : pendingCommands.length > 0 ? "#DDD6FE" : "#6EE7B7",
+            color: errorMsg
+              ? "var(--adm-rose-text)"
+              : pendingCommands.length > 0
+                ? "var(--adm-violet-text)"
+                : "var(--adm-emerald-text)",
           }}
         >
           <span>
@@ -648,7 +652,20 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
                   onClick={() => dispatch(`run:${meta.id}`, { action: "run_agent", agentId: meta.id }, `Queued ${meta.name}`)}
                   disabled={busyKey === `run:${meta.id}`}
                 >
-                  ▶ {meta.name}
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polygon points="6 3 20 12 6 21 6 3" />
+                  </svg>
+                  {meta.name}
                 </TactileButton>
               ))}
             </div>

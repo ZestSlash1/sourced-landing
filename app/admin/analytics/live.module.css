@@ -1,30 +1,37 @@
-/* Scoped Obsidian Precision Hero Globe Theater styles.
-   Harmonized with --adm-* tokens (#08090E / #0B0C12 / #0F1118) — 100% dark-native. */
+/* Scoped Hero Globe Theater styles.
+   Fully tokenized with --adm-* variables for Light & Dark Obsidian Precision themes. */
 
 .page {
-  --bg: var(--adm-rail, #0B0C12);
-  --surface: var(--adm-surface, #0F1118);
-  --elevated: var(--adm-elevated, #151822);
-  --ink: var(--adm-text, #F4F5F8);
-  --muted: var(--adm-text-2, #9EA4B8);
-  --subtle: var(--adm-text-3, #636A80);
-  --line: var(--adm-border, rgba(255, 255, 255, 0.07));
-  --lineStrong: var(--adm-border-strong, rgba(255, 255, 255, 0.13));
-  --chip: rgba(255, 255, 255, 0.03);
-  --chipOn: rgba(124, 58, 237, 0.16);
-  --track: rgba(255, 255, 255, 0.06);
-  --tipBg: #0B0C12;
-  --tipLine: rgba(167, 139, 250, 0.35);
+  --bg: var(--adm-rail);
+  --surface: var(--adm-surface);
+  --elevated: var(--adm-elevated);
+  --ink: var(--adm-text);
+  --muted: var(--adm-text-2);
+  --subtle: var(--adm-text-3);
+  --line: var(--adm-border);
+  --lineStrong: var(--adm-border-strong);
+  --chip: var(--adm-hover);
+  --chipOn: var(--adm-violet-bg);
+  --track: var(--adm-track);
+  --tipBg: var(--adm-rail);
+  --tipLine: var(--adm-border-focus);
 
   /* Canvas globe tokens */
-  --sphere0: #161A27;
-  --sphere1: #0F1118;
-  --sphere2: #08090E;
+  --sphere0: var(--adm-elevated);
+  --sphere1: var(--adm-surface);
+  --sphere2: var(--adm-canvas);
   --atmo: 124, 58, 237;
+  --atmoA: 0.24;
   --dot: 167, 139, 250;
   --dotA: 0.62;
+  --graticule: 167, 139, 250;
+  --graticuleA: 0.08;
+  --rim: 167, 139, 250;
+  --rimA: 0.16;
   --arc: 16, 185, 129;
   --marker: 244, 245, 248;
+  --star: 196, 181, 253;
+  --starA: 0.45;
 
   position: relative;
   height: 620px;
@@ -32,18 +39,33 @@
   overflow: hidden;
   border-radius: var(--adm-r-lg, 10px);
   border: 1px solid var(--line);
-  box-shadow: var(--adm-specular, inset 0 1px 0 rgba(255, 255, 255, 0.04));
+  box-shadow: var(--adm-specular);
   color: var(--ink);
   font-family: var(--adm-font-sans, var(--font-inter), system-ui, sans-serif);
   -webkit-font-smoothing: antialiased;
-  background:
-    radial-gradient(640px 440px at 36% 52%, rgba(124, 58, 237, 0.14), transparent 68%),
-    radial-gradient(520px 380px at 54% 58%, rgba(16, 185, 129, 0.08), transparent 72%),
-    var(--bg);
+  background: var(--bg);
+}
+
+:global([data-adm-theme="light"]) .page {
+  --sphere0: #F8FAFC;
+  --sphere1: #E2E8F0;
+  --sphere2: #CBD5E1;
+  --atmo: 109, 40, 217;
+  --atmoA: 0.08;
+  --dot: 100, 116, 139;
+  --dotA: 0.68;
+  --graticule: 148, 163, 184;
+  --graticuleA: 0.34;
+  --rim: 148, 163, 184;
+  --rimA: 0.45;
+  --arc: 5, 150, 105;
+  --marker: 15, 23, 42;
+  --star: 148, 163, 184;
+  --starA: 0.2;
 }
 
 .page a {
-  color: var(--adm-violet-soft, #A78BFA);
+  color: var(--adm-violet-soft);
   text-decoration: none;
 }
 
@@ -106,7 +128,7 @@
   gap: 2px;
   padding: 2px;
   border-radius: var(--adm-r-sm, 6px);
-  background: var(--adm-input, #0B0D14);
+  background: var(--adm-input);
   border: 1px solid var(--line);
 }
 
@@ -143,8 +165,8 @@
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: #34D399;
-  background: rgba(16, 185, 129, 0.12);
+  color: var(--adm-emerald-text);
+  background: var(--adm-emerald-bg);
   border: 1px solid rgba(16, 185, 129, 0.28);
   padding: 0 8px;
   border-radius: 5px;
@@ -154,8 +176,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #10B981;
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+  background: var(--adm-emerald);
   animation: blink 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
@@ -210,13 +231,13 @@
 }
 
 .kpi {
-  background: rgba(11, 12, 18, 0.84);
+  background: var(--adm-topbar-bg);
   border: 1px solid var(--line);
   border-radius: var(--adm-r-md, 8px);
   padding: 10px 12px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--adm-specular, inset 0 1px 0 rgba(255, 255, 255, 0.04));
+  box-shadow: var(--adm-specular);
   pointer-events: auto;
 }
 
@@ -272,7 +293,7 @@
   padding: 0 10px;
   border-radius: var(--adm-r-sm, 6px);
   border: 1px solid var(--line);
-  background: rgba(15, 17, 24, 0.88);
+  background: var(--adm-topbar-bg);
   color: var(--muted);
   font-family: var(--adm-font-mono, var(--font-jetbrains-mono), monospace);
   font-size: 11px;
@@ -291,8 +312,8 @@
 
 .ctrlBtn[aria-pressed="true"] {
   background: var(--chipOn);
-  border-color: rgba(167, 139, 250, 0.35);
-  color: var(--adm-violet-soft, #A78BFA);
+  border-color: var(--adm-border-focus);
+  color: var(--adm-violet-soft);
 }
 
 .hint {
@@ -300,7 +321,7 @@
   font-size: 10.5px;
   color: var(--subtle);
   pointer-events: none;
-  background: rgba(11, 12, 18, 0.8);
+  background: var(--adm-topbar-bg);
   padding: 4px 9px;
   border-radius: var(--adm-r-sm, 6px);
   border: 1px solid var(--line);
@@ -322,7 +343,7 @@
   white-space: nowrap;
   transition: opacity 0.14s;
   z-index: 5;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--adm-shadow-lg);
 }
 
 .tip.visible {
@@ -444,7 +465,7 @@
   display: block;
   height: 100%;
   border-radius: 2px;
-  background: linear-gradient(90deg, #7C3AED 0%, #10B981 100%);
+  background: var(--adm-violet);
 }
 
 /* Live Feed Section */
@@ -500,8 +521,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #10B981;
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+  background: var(--adm-emerald);
   transform: translateY(-1px);
 }
 

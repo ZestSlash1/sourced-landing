@@ -188,12 +188,32 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
         </div>
       </div>
 
-      {/* Live Telemetry Chips */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      {/* Crew Status Bar */}
+      <div
+        className="adm-mono"
+        role="status"
+        aria-label="Crew telemetry status"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "8px 0",
+          padding: "8px 14px",
+          borderRadius: "var(--adm-r-md)",
+          background: "var(--adm-surface)",
+          border: "1px solid var(--adm-border)",
+          boxShadow: "var(--adm-specular)",
+          fontSize: 11.5,
+        }}
+      >
         <span
-          className={`adm-badge ${
-            runtime.ollamaOk ? "adm-badge-emerald" : runtime.ollamaOk === false ? "adm-badge-rose" : "adm-badge-neutral"
-          }`}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            paddingRight: 14,
+            borderRight: "1px solid var(--adm-border)",
+          }}
         >
           <span
             className={`adm-dot ${
@@ -201,27 +221,98 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
             }`}
             aria-hidden="true"
           />
-          Ollama: {runtime.ollamaOk === null ? "UNKNOWN" : runtime.ollamaOk ? "UP" : "DOWN"}
+          <span className="adm-subtle">Ollama</span>
+          <span
+            style={{
+              fontWeight: 600,
+              color:
+                runtime.ollamaOk === null
+                  ? "var(--adm-text-2)"
+                  : runtime.ollamaOk
+                    ? "var(--adm-emerald-text)"
+                    : "var(--adm-rose-text)",
+            }}
+          >
+            {runtime.ollamaOk === null ? "UNKNOWN" : runtime.ollamaOk ? "UP" : "DOWN"}
+          </span>
         </span>
 
-        <span className={`adm-badge ${runtime.omnirouteOk ? "adm-badge-emerald" : "adm-badge-amber"}`}>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "0 14px",
+            borderRight: "1px solid var(--adm-border)",
+          }}
+        >
           <span
             className={`adm-dot ${runtime.omnirouteOk ? "adm-dot-emerald" : "adm-dot-amber"}`}
             aria-hidden="true"
           />
-          OmniRoute: {runtime.omnirouteOk === null ? "UNKNOWN" : runtime.omnirouteOk ? "UP" : "FALLBACK"}
+          <span className="adm-subtle">OmniRoute</span>
+          <span
+            style={{
+              fontWeight: 600,
+              color:
+                runtime.omnirouteOk === null
+                  ? "var(--adm-text-2)"
+                  : runtime.omnirouteOk
+                    ? "var(--adm-emerald-text)"
+                    : "var(--adm-amber-text)",
+            }}
+          >
+            {runtime.omnirouteOk === null ? "UNKNOWN" : runtime.omnirouteOk ? "UP" : "FALLBACK"}
+          </span>
         </span>
 
-        <span className={`adm-badge ${telegramConfigured ? "adm-badge-emerald" : "adm-badge-neutral"}`}>
-          Telegram: {telegramConfigured ? "CONNECTED" : "NOT SET"}
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "0 14px",
+            borderRight: "1px solid var(--adm-border)",
+          }}
+        >
+          <span className="adm-subtle">Telegram</span>
+          <span
+            style={{
+              fontWeight: 600,
+              color: telegramConfigured ? "var(--adm-emerald-text)" : "var(--adm-text-2)",
+            }}
+          >
+            {telegramConfigured ? "CONNECTED" : "NOT SET"}
+          </span>
         </span>
 
-        <span className="adm-badge adm-badge-violet">
-          Approved Clusters: {runtime.approvedClusters.length}
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "0 14px",
+            borderRight: "1px solid var(--adm-border)",
+          }}
+        >
+          <span className="adm-subtle">Approved Clusters</span>
+          <span style={{ fontWeight: 600, color: "var(--adm-violet-text)" }}>
+            {runtime.approvedClusters.length}
+          </span>
         </span>
 
-        <span className="adm-badge adm-badge-neutral">
-          Launch Packs: {recentPacks.length}
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            paddingLeft: 14,
+          }}
+        >
+          <span className="adm-subtle">Launch Packs</span>
+          <span style={{ fontWeight: 600, color: "var(--adm-text)" }}>
+            {recentPacks.length}
+          </span>
         </span>
       </div>
 
@@ -233,7 +324,7 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
             borderRadius: "var(--adm-r-md)",
             background: "var(--adm-rose-bg)",
             border: "1px solid rgba(244, 63, 94, 0.32)",
-            color: "#FDA4AF",
+            color: "var(--adm-rose-text)",
             fontSize: 12,
           }}
         >
@@ -352,7 +443,7 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
                     })
                   }
                   style={{
-                    color: cfg.enabled ? "#34D399" : "var(--adm-text-3)",
+                    color: cfg.enabled ? "var(--adm-emerald-text)" : "var(--adm-text-3)",
                     borderColor: cfg.enabled ? "rgba(16, 185, 129, 0.28)" : undefined,
                   }}
                 >
@@ -393,7 +484,7 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
                     border: `1px solid ${
                       rt.lastError ? "rgba(244, 63, 94, 0.28)" : "var(--adm-border)"
                     }`,
-                    color: rt.lastError ? "#FDA4AF" : "var(--adm-text-2)",
+                    color: rt.lastError ? "var(--adm-rose-text)" : "var(--adm-text-2)",
                     lineHeight: 1.4,
                   }}
                 >
@@ -561,7 +652,7 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
                   <tbody>
                     {runtime.sourceRoi.map((row) => {
                       const yieldPct = Math.max(0, Math.min(100, row.complaintYieldPct));
-                      const barColor = yieldPct >= 25 ? "#10B981" : "#7C3AED";
+                      const barColor = yieldPct >= 25 ? "var(--adm-emerald)" : "var(--adm-violet)";
 
                       return (
                         <tr key={row.source}>
@@ -574,7 +665,7 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
                             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                               <span
                                 style={{
-                                  color: yieldPct >= 25 ? "#34D399" : "var(--adm-text-2)",
+                                  color: yieldPct >= 25 ? "var(--adm-emerald-text)" : "var(--adm-text-2)",
                                   minWidth: 34,
                                 }}
                               >
@@ -585,7 +676,7 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
                                   flex: 1,
                                   height: 4,
                                   borderRadius: 999,
-                                  background: "rgba(255, 255, 255, 0.06)",
+                                  background: "var(--adm-track)",
                                   overflow: "hidden",
                                 }}
                               >

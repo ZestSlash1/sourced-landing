@@ -14,12 +14,12 @@ const gridVariants: Variants = {
 
 const BREAKDOWN_ACCENTS: Record<
   keyof typeof ACCENTS,
-  { bar: string; badgeClass: string }
+  { bar: string }
 > = {
-  violet: { bar: "#7C3AED", badgeClass: "adm-badge adm-badge-violet" },
-  sky: { bar: "#38BDF8", badgeClass: "adm-badge adm-badge-sky" },
-  sun: { bar: "#F59E0B", badgeClass: "adm-badge adm-badge-amber" },
-  coral: { bar: "#F43F5E", badgeClass: "adm-badge adm-badge-rose" },
+  violet: { bar: "var(--adm-violet)" },
+  sky: { bar: "var(--adm-sky)" },
+  sun: { bar: "var(--adm-amber)" },
+  coral: { bar: "var(--adm-rose)" },
 };
 
 export function StatGrid({ children }: { children: React.ReactNode }) {
@@ -94,7 +94,6 @@ export function BreakdownCard({
         <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
           {top.map((row) => {
             const fraction = max > 0 ? Math.max(0.05, row.count / max) : 0;
-            const pct = totalCount > 0 ? (row.count / totalCount) * 100 : 0;
             return (
               <div key={row.label}>
                 <div
@@ -119,25 +118,24 @@ export function BreakdownCard({
                   >
                     {row.label || "Direct / Unknown"}
                   </span>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                    <span className={palette.badgeClass}>{pct.toFixed(1)}%</span>
-                    <span
-                      className="adm-mono adm-muted"
-                      style={{
-                        fontSize: 12,
-                        minWidth: 40,
-                        textAlign: "right",
-                      }}
-                    >
-                      {row.count.toLocaleString()}
-                    </span>
-                  </div>
+                  <span
+                    className="adm-mono adm-muted"
+                    style={{
+                      fontSize: 12,
+                      minWidth: 40,
+                      textAlign: "right",
+                      flexShrink: 0,
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {row.count.toLocaleString()}
+                  </span>
                 </div>
                 <div
                   style={{
                     height: 4,
                     borderRadius: 999,
-                    background: "rgba(255, 255, 255, 0.06)",
+                    background: "var(--adm-track)",
                     overflow: "hidden",
                   }}
                 >
@@ -201,10 +199,6 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
             Last {pipelineRuns.length} runs · Local Ollama / OmniRoute vs OpenRouter fallback
           </p>
         </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          <span className="adm-badge adm-badge-sky">Local: {ollamaPct.toFixed(1)}%</span>
-          <span className="adm-badge adm-badge-rose">Cloud: {openrouterPct.toFixed(1)}%</span>
-        </div>
       </div>
 
       {totalClassifierCalls === 0 && totalDraftCalls === 0 ? (
@@ -235,7 +229,7 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
                 Fallbacks:{" "}
                 <strong
                   style={{
-                    color: fallbacks > 0 ? "var(--adm-rose)" : "var(--adm-emerald)",
+                    color: fallbacks > 0 ? "var(--adm-rose-text)" : "var(--adm-emerald-text)",
                   }}
                 >
                   {fallbacks}
@@ -246,12 +240,11 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
             <div
               style={{
                 display: "flex",
-                height: 8,
+                height: 6,
                 borderRadius: 999,
                 overflow: "hidden",
-                background: "rgba(255, 255, 255, 0.06)",
+                background: "var(--adm-track)",
                 marginBottom: 10,
-                border: "1px solid var(--adm-border)",
               }}
             >
               {ollamaPct > 0 && (
@@ -287,10 +280,9 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
                   }}
                 />
                 <span className="adm-muted">Ollama (Local):</span>
-                <span className="adm-mono" style={{ fontWeight: 600 }}>
+                <span className="adm-mono" style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
                   {ollamaCalls.toLocaleString()}
                 </span>
-                <span className="adm-badge adm-badge-sky">{ollamaPct.toFixed(1)}%</span>
               </span>
 
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -303,10 +295,9 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
                   }}
                 />
                 <span className="adm-muted">OpenRouter (Cloud):</span>
-                <span className="adm-mono" style={{ fontWeight: 600 }}>
+                <span className="adm-mono" style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
                   {openrouterCalls.toLocaleString()}
                 </span>
-                <span className="adm-badge adm-badge-rose">{openrouterPct.toFixed(1)}%</span>
               </span>
             </div>
           </div>
@@ -333,12 +324,11 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
               <div
                 style={{
                   display: "flex",
-                  height: 8,
+                  height: 6,
                   borderRadius: 999,
                   overflow: "hidden",
-                  background: "rgba(255, 255, 255, 0.06)",
+                  background: "var(--adm-track)",
                   marginBottom: 10,
-                  border: "1px solid var(--adm-border)",
                 }}
               >
                 {omniroutePct > 0 && (
@@ -370,14 +360,13 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
                       width: 7,
                       height: 7,
                       borderRadius: 2,
-                      background: "var(--adm-violet-soft)",
+                      background: "var(--adm-violet)",
                     }}
                   />
                   <span className="adm-muted">OmniRoute (Self-hosted):</span>
-                  <span className="adm-mono" style={{ fontWeight: 600 }}>
+                  <span className="adm-mono" style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
                     {omnirouteCalls.toLocaleString()}
                   </span>
-                  <span className="adm-badge adm-badge-violet">{omniroutePct.toFixed(1)}%</span>
                 </span>
 
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -390,11 +379,8 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
                     }}
                   />
                   <span className="adm-muted">OpenRouter Drafts:</span>
-                  <span className="adm-mono" style={{ fontWeight: 600 }}>
+                  <span className="adm-mono" style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
                     {draftOpenrouterCalls.toLocaleString()}
-                  </span>
-                  <span className="adm-badge adm-badge-amber">
-                    {draftOpenrouterPct.toFixed(1)}%
                   </span>
                 </span>
               </div>

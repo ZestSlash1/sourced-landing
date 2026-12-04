@@ -80,7 +80,7 @@ function ThinkingMatrix({ pattern, active }: { pattern: ThinkingPattern; active:
               width: 3.5,
               height: 3.5,
               borderRadius: pattern === "stars" ? 1 : "50%",
-              background: active ? "#A78BFA" : "#6B7280",
+              background: active ? "var(--adm-violet-soft, #A78BFA)" : "var(--adm-text-3, #636A80)",
               display: "block",
             }}
           />
@@ -143,10 +143,11 @@ export function AgentPromptComposer({
       <div
         style={{
           background: "var(--adm-surface, #0F1118)",
-          border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.07))",
+          border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.08))",
           borderRadius: 12,
           padding: 16,
-          boxShadow: "0 12px 34px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.04)",
+          boxShadow:
+            "var(--adm-specular, inset 0 1px 0 rgba(255, 255, 255, 0.04)), var(--adm-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.25))",
           display: "flex",
           flexDirection: "column",
           gap: 12,
@@ -158,12 +159,12 @@ export function AgentPromptComposer({
             style={{
               maxWidth: "82%",
               padding: "10px 14px",
-              borderRadius: 14,
-              background: "rgba(255, 255, 255, 0.055)",
-              border: "1px solid rgba(255, 255, 255, 0.08)",
+              borderRadius: 12,
+              background: "var(--adm-elevated, #151822)",
+              border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.08))",
               fontSize: 13,
               lineHeight: 1.45,
-              color: "var(--ink, #F4F4F6)",
+              color: "var(--adm-text, #F4F5F8)",
             }}
           >
             {activePrompt}
@@ -173,12 +174,12 @@ export function AgentPromptComposer({
         {/* Thinking Status Row */}
         <div style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 2 }}>
           <ThinkingMatrix pattern={pattern} active={thinking} />
-          <span style={{ fontSize: 12.5, fontWeight: 500, color: "var(--ink-soft, #9496A6)" }}>
+          <span style={{ fontSize: 12.5, fontWeight: 500, color: "var(--adm-text-2, #9EA4B8)" }}>
             {thinking ? "Thinking" : "Ready"}
           </span>
           <span
             className="mono"
-            style={{ fontSize: 11.5, color: "rgba(148, 150, 166, 0.72)", fontVariantNumeric: "tabular-nums" }}
+            style={{ fontSize: 11.5, color: "var(--adm-text-3, #636A80)", fontVariantNumeric: "tabular-nums" }}
           >
             {thinkingDurationLabel}
           </span>
@@ -200,9 +201,9 @@ export function AgentPromptComposer({
                   fontSize: 11.5,
                   padding: "4px 10px",
                   borderRadius: 999,
-                  background: "rgba(139, 92, 246, 0.1)",
-                  border: "1px solid rgba(139, 92, 246, 0.24)",
-                  color: "#DDD6FE",
+                  background: "var(--adm-violet-bg, rgba(124, 58, 237, 0.12))",
+                  border: "1px solid var(--adm-border-focus, rgba(167, 139, 250, 0.45))",
+                  color: "var(--adm-violet-text, #C4B5FD)",
                   cursor: "pointer",
                 }}
               >
@@ -221,9 +222,8 @@ export function AgentPromptComposer({
             gap: 8,
             padding: "6px 6px 6px 10px",
             borderRadius: 999,
-            background: "rgba(8, 9, 14, 0.85)",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            boxShadow: "inset 0 2px 6px rgba(0, 0, 0, 0.65)",
+            background: "var(--adm-input, #0B0D14)",
+            border: "1px solid var(--adm-border-strong, rgba(255, 255, 255, 0.13))",
           }}
         >
           <span
@@ -232,11 +232,11 @@ export function AgentPromptComposer({
               width: 26,
               height: 26,
               borderRadius: "50%",
-              background: "rgba(255, 255, 255, 0.06)",
+              background: "var(--adm-track, rgba(255, 255, 255, 0.06))",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "var(--ink-soft, #9496A6)",
+              color: "var(--adm-text-2, #9EA4B8)",
               fontSize: 15,
               flexShrink: 0,
             }}
@@ -256,7 +256,7 @@ export function AgentPromptComposer({
               background: "transparent",
               border: "none",
               outline: "none",
-              color: "var(--ink, #F4F4F6)",
+              color: "var(--adm-text, #F4F5F8)",
               fontSize: 13,
             }}
           />
@@ -265,7 +265,7 @@ export function AgentPromptComposer({
             className="mono"
             style={{
               fontSize: 11.5,
-              color: "var(--ink-soft, #9496A6)",
+              color: "var(--adm-text-2, #9EA4B8)",
               padding: "0 6px",
               whiteSpace: "nowrap",
             }}
@@ -282,7 +282,7 @@ export function AgentPromptComposer({
               height: 30,
               borderRadius: "50%",
               border: "none",
-              background: "linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%)",
+              background: "var(--adm-violet, #7C3AED)",
               color: "#FFFFFF",
               fontSize: 14,
               fontWeight: 700,
@@ -290,7 +290,7 @@ export function AgentPromptComposer({
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              boxShadow: "0 2px 10px rgba(124, 58, 237, 0.42)",
+              boxShadow: "var(--adm-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.25))",
               flexShrink: 0,
             }}
           >
@@ -308,7 +308,7 @@ export function AgentPromptComposer({
             gap: 10,
             flexWrap: "wrap",
             fontSize: 11,
-            color: "var(--ink-soft, #9496A6)",
+            color: "var(--adm-text-2, #9EA4B8)",
             padding: "0 4px",
           }}
         >
@@ -325,7 +325,7 @@ export function AgentPromptComposer({
                   cy={8}
                   r={ringRadius}
                   fill="none"
-                  stroke="rgba(255, 255, 255, 0.14)"
+                  stroke="var(--adm-track, rgba(255, 255, 255, 0.06))"
                   strokeWidth={2}
                 />
                 <circle
@@ -333,7 +333,7 @@ export function AgentPromptComposer({
                   cy={8}
                   r={ringRadius}
                   fill="none"
-                  stroke="#A78BFA"
+                  stroke="var(--adm-violet-soft, #A78BFA)"
                   strokeWidth={2}
                   strokeDasharray={ringCircumference}
                   strokeDashoffset={ringOffset}

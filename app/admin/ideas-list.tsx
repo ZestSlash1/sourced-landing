@@ -42,6 +42,82 @@ type FilterStatus = "all" | "published" | "pending_review" | "draft";
 type TierFilter = "all" | "free" | "builder" | "studio";
 type SortOption = "demand-desc" | "signals-desc" | "updated-desc" | "title-asc";
 
+function StarIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+    </svg>
+  );
+}
+
+function XIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  );
+}
+
+function ExternalLinkIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15 3h6v6" />
+      <path d="M10 14 21 3" />
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+    </svg>
+  );
+}
+
 function toSummary(saved: IdeaDrop): AdminIdeaSummary {
   return {
     id: saved.id,
@@ -246,7 +322,7 @@ export default function IdeasList({ ideas }: { ideas: AdminIdeaSummary[] }) {
             onClick={() => setActionError(null)}
             aria-label="Dismiss error"
           >
-            ✕
+            <XIcon />
           </button>
         </div>
       )}
@@ -326,7 +402,7 @@ export default function IdeasList({ ideas }: { ideas: AdminIdeaSummary[] }) {
                 onClick={() => setSearch("")}
                 aria-label="Clear search"
               >
-                ✕
+                <XIcon />
               </button>
             )}
           </div>
@@ -369,7 +445,7 @@ export default function IdeasList({ ideas }: { ideas: AdminIdeaSummary[] }) {
                 featuredOnly ? styles.isOn : ""
               }`}
             >
-              <span>{featuredOnly ? "★" : "☆"}</span>
+              <StarIcon filled={featuredOnly} />
               <span>Featured</span>
             </button>
 
@@ -379,7 +455,8 @@ export default function IdeasList({ ideas }: { ideas: AdminIdeaSummary[] }) {
                 onClick={resetAllFilters}
                 className="adm-btn adm-btn-sm adm-btn-ghost"
               >
-                Reset ✕
+                <span>Reset</span>
+                <XIcon />
               </button>
             )}
           </div>
@@ -467,7 +544,7 @@ export default function IdeasList({ ideas }: { ideas: AdminIdeaSummary[] }) {
                           idea.featured ? styles.isFeatured : ""
                         }`}
                       >
-                        {idea.featured ? "★" : "☆"}
+                        <StarIcon filled={Boolean(idea.featured)} />
                       </button>
                     </td>
 
@@ -540,7 +617,8 @@ export default function IdeasList({ ideas }: { ideas: AdminIdeaSummary[] }) {
                             title="View live drop on feed"
                             className="adm-btn adm-btn-ghost adm-btn-sm"
                           >
-                            Feed ↗
+                            <span>Feed</span>
+                            <ExternalLinkIcon />
                           </a>
                         )}
 
@@ -574,7 +652,8 @@ export default function IdeasList({ ideas }: { ideas: AdminIdeaSummary[] }) {
                           href={`/admin/ideas/${idea.id}`}
                           className="adm-btn adm-btn-sm"
                         >
-                          Edit →
+                          <span>Edit</span>
+                          <ArrowRightIcon />
                         </Link>
                       </div>
                     </td>

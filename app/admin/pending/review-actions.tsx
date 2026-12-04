@@ -101,7 +101,7 @@ export default function ReviewActions({
                 margin: "0 0 10px",
                 fontSize: 12.5,
                 fontWeight: 600,
-                color: "#FDA4AF",
+                color: "var(--adm-rose-text)",
                 display: "flex",
                 alignItems: "center",
                 gap: 7,
@@ -155,7 +155,7 @@ export default function ReviewActions({
       </div>
 
       {errorMsg && (
-        <p style={{ color: "var(--adm-rose)", fontSize: 12, margin: 0, textAlign: "right" }}>
+        <p style={{ color: "var(--adm-rose-text)", fontSize: 12, margin: 0, textAlign: "right" }}>
           {errorMsg}
         </p>
       )}

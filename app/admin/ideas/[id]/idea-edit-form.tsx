@@ -733,7 +733,7 @@ export default function IdeaEditForm({ idea }: { idea: IdeaDrop }) {
                     >
                       <span className={styles.fieldLabel}>
                         Demand Score:{" "}
-                        <span style={{ color: "var(--adm-violet-soft)", fontSize: 13 }}>
+                        <span style={{ color: "var(--adm-violet-text)", fontSize: 13 }}>
                           {demandScore}
                         </span>{" "}
                         / 100
@@ -2141,7 +2141,7 @@ export default function IdeaEditForm({ idea }: { idea: IdeaDrop }) {
                   </div>
 
                   {fieldError && (
-                    <p style={{ color: "var(--adm-rose)", fontSize: 12, margin: "0 0 8px" }}>
+                    <p style={{ color: "var(--adm-rose-text)", fontSize: 12, margin: "0 0 8px" }}>
                       {fieldError}
                     </p>
                   )}
@@ -2170,7 +2170,7 @@ export default function IdeaEditForm({ idea }: { idea: IdeaDrop }) {
             className="adm-mono"
             style={{
               fontSize: 12,
-              color: hasJsonErrors ? "#FB7185" : "var(--adm-text-2)",
+              color: hasJsonErrors ? "var(--adm-rose-text)" : "var(--adm-text-2)",
             }}
           >
             {hasJsonErrors
@@ -2209,7 +2209,7 @@ export default function IdeaEditForm({ idea }: { idea: IdeaDrop }) {
             >
               <div className={styles.modalHead}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <MorphIcon icon={Megaphone} size={15} style={{ color: "var(--adm-violet-soft)" }} />
+                  <MorphIcon icon={Megaphone} size={15} style={{ color: "var(--adm-violet-text)" }} />
                   <h2
                     id="broadcast-modal-title"
                     className="adm-panel-title"
@@ -2240,7 +2240,7 @@ export default function IdeaEditForm({ idea }: { idea: IdeaDrop }) {
                   <div
                     className={styles.insetBox}
                     style={{
-                      borderColor: "rgba(167, 139, 250, 0.3)",
+                      borderColor: "var(--adm-border-focus)",
                       background: "var(--adm-violet-bg)",
                     }}
                   >

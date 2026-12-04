@@ -13,6 +13,7 @@ import {
   PanelLeft,
   Search,
   Server,
+  Sun,
 } from "lucide";
 
 export interface CommandPaletteProps {
@@ -21,6 +22,7 @@ export interface CommandPaletteProps {
   onOpen?: () => void;
   onOpenPipeline: () => void;
   onToggleSidebar: () => void;
+  onToggleTheme?: () => void;
 }
 
 interface PaletteItem {
@@ -61,6 +63,7 @@ export default function CommandPalette({
   onOpen,
   onOpenPipeline,
   onToggleSidebar,
+  onToggleTheme,
 }: CommandPaletteProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -155,6 +158,18 @@ export default function CommandPalette({
         },
       },
       {
+        id: "act-theme",
+        group: "Actions",
+        label: "Toggle Light / Dark Theme",
+        meta: "Theme",
+        keywords: "theme light dark appearance mode sun moon",
+        icon: Sun,
+        run: () => {
+          onClose();
+          onToggleTheme?.();
+        },
+      },
+      {
         id: "act-feed",
         group: "Actions",
         label: "Open Live Feed",
@@ -179,7 +194,7 @@ export default function CommandPalette({
         },
       },
     ],
-    [onClose, onOpenPipeline, onToggleSidebar, router],
+    [onClose, onOpenPipeline, onToggleSidebar, onToggleTheme, router],
   );
 
   const filtered = useMemo(() => {

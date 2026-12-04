@@ -25,6 +25,45 @@ const LiveGlobeMini = nextDynamic(() => import("./live-globe-mini"), {
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+function ExternalLinkIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15 3h6v6" />
+      <path d="M10 14 21 3" />
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  );
+}
+
 export default async function AdminDashboard() {
   const check = await requireAdmin();
 
@@ -77,7 +116,8 @@ export default async function AdminDashboard() {
             rel="noreferrer"
             className="adm-btn adm-btn-ghost adm-btn-sm"
           >
-            Live Feed ↗
+            <span>Live Feed</span>
+            <ExternalLinkIcon />
           </Link>
           <Link
             href="/admin/pending"
@@ -119,7 +159,8 @@ export default async function AdminDashboard() {
                 <span>Pending Review</span>
               </div>
               <Link href="/admin/pending" className={styles.kpiQuickLink}>
-                Review →
+                <span>Review</span>
+                <ArrowRightIcon />
               </Link>
             </div>
             <div className="adm-kpi-value">{pendingCount.toLocaleString()}</div>
@@ -131,13 +172,10 @@ export default async function AdminDashboard() {
               <span>Avg Demand</span>
               <span className="adm-dot adm-dot-violet" aria-hidden="true" />
             </div>
-            <div className="adm-kpi-value">
-              {avgDemand}
-              <span className="adm-subtle" style={{ fontSize: 13, fontWeight: 500 }}>
-                /100
-              </span>
+            <div className="adm-kpi-value">{avgDemand}</div>
+            <div className="adm-kpi-meta">
+              Out of 100 · Mean across {totalCount.toLocaleString()} drops
             </div>
-            <div className="adm-kpi-meta">Mean score across {totalCount.toLocaleString()} drops</div>
           </div>
         </div>
 

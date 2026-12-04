@@ -123,10 +123,29 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
   font-family: var(--adm-font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   color: var(--adm-text-2);
+}
+
+.metaCross {
+  color: var(--adm-violet-text);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.metaCompetitor {
+  color: var(--adm-rose-text);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .metaSep {
@@ -148,7 +167,7 @@
   width: 48px;
   height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--adm-track);
   overflow: hidden;
   display: inline-block;
 }
@@ -157,7 +176,11 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--adm-violet), var(--adm-violet-soft));
+  background: var(--adm-violet);
+}
+
+.demandFillHigh {
+  background: var(--adm-emerald);
 }
 
 .triageTopActions {
@@ -177,7 +200,7 @@
 .quickEditBox {
   padding: 16px;
   background: var(--adm-input);
-  border: 1px solid rgba(167, 139, 250, 0.35);
+  border: 1px solid var(--adm-border-focus);
   border-radius: var(--adm-r-md);
   display: flex;
   flex-direction: column;
@@ -193,7 +216,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--adm-violet-soft);
+  color: var(--adm-violet-text);
 }
 
 .quickEditGrid {
@@ -239,7 +262,7 @@
   background: transparent;
   border: none;
   padding: 2px 4px;
-  color: var(--adm-violet-soft);
+  color: var(--adm-violet-text);
   font-family: var(--adm-font-sans);
   font-size: 12px;
   font-weight: 500;
@@ -271,7 +294,7 @@
   color: var(--adm-text-2);
   padding: 7px 10px;
   border-radius: var(--adm-r-sm);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--adm-hover);
   border: 1px solid var(--adm-border);
 }
 
@@ -279,7 +302,7 @@
   font-family: var(--adm-font-mono);
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--adm-violet-soft);
+  color: var(--adm-violet-text);
   text-decoration: none;
   margin-right: 8px;
 }
@@ -357,8 +380,8 @@
   height: 18px;
   border-radius: 50%;
   background: var(--adm-violet-bg);
-  border: 1px solid rgba(167, 139, 250, 0.35);
-  color: var(--adm-violet-soft);
+  border: 1px solid var(--adm-border-focus);
+  color: var(--adm-violet-text);
   font-family: var(--adm-font-mono);
   font-size: 10px;
   font-weight: 600;
@@ -415,6 +438,11 @@
 @media (max-width: 768px) {
   .triageHeader {
     flex-direction: column;
+  }
+
+  .triageMeta {
+    flex-wrap: wrap;
+    white-space: normal;
   }
 
   .triageTopActions {

@@ -19,16 +19,16 @@ export interface TactileSwitchProps {
 
 const SWITCH_ACCENTS = {
   violet: {
-    track: "linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%)",
-    glow: "0 0 18px rgba(124, 58, 237, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.3)",
+    track: "var(--adm-violet, #7C3AED)",
+    border: "var(--adm-violet, #7C3AED)",
   },
   emerald: {
-    track: "linear-gradient(180deg, #10B981 0%, #059669 100%)",
-    glow: "0 0 18px rgba(16, 185, 129, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.3)",
+    track: "var(--adm-emerald, #10B981)",
+    border: "var(--adm-emerald, #10B981)",
   },
   lime: {
-    track: "linear-gradient(180deg, #10B981 0%, #059669 100%)",
-    glow: "0 0 18px rgba(16, 185, 129, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.3)",
+    track: "var(--adm-emerald, #10B981)",
+    border: "var(--adm-emerald, #10B981)",
   },
 };
 
@@ -74,14 +74,12 @@ export function TactileSwitch({
           padding: dims.pad,
           borderRadius: 999,
           border: checked
-            ? "1px solid rgba(255, 255, 255, 0.22)"
-            : "1px solid rgba(255, 255, 255, 0.1)",
+            ? `1px solid ${palette.border}`
+            : "1px solid var(--adm-border-strong, rgba(255, 255, 255, 0.13))",
           background: checked
             ? palette.track
-            : "linear-gradient(180deg, #0D0F16 0%, #171A26 100%)",
-          boxShadow: checked
-            ? palette.glow
-            : "inset 0 2px 5px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.06)",
+            : "var(--adm-track, rgba(255, 255, 255, 0.06))",
+          boxShadow: "var(--adm-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.25))",
           cursor: disabled ? "not-allowed" : "pointer",
           display: "flex",
           alignItems: "center",
@@ -97,9 +95,8 @@ export function TactileSwitch({
             width: dims.thumb,
             height: dims.thumb,
             borderRadius: "50%",
-            background: "linear-gradient(180deg, #FFFFFF 0%, #D8DCE6 100%)",
-            boxShadow:
-              "0 2px 6px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.9)",
+            background: "#FFFFFF",
+            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.28)",
             display: "block",
           }}
         />
@@ -115,12 +112,12 @@ export function TactileSwitch({
           }}
         >
           {label && (
-            <span style={{ fontSize: 13, fontWeight: 500, color: "var(--ink, #F4F4F6)" }}>
+            <span style={{ fontSize: 13, fontWeight: 500, color: "var(--adm-text, #F4F5F8)" }}>
               {label}
             </span>
           )}
           {description && (
-            <span style={{ fontSize: 11.5, color: "var(--ink-soft, #9496A6)" }}>
+            <span style={{ fontSize: 11.5, color: "var(--adm-text-2, #9EA4B8)" }}>
               {description}
             </span>
           )}
@@ -164,10 +161,9 @@ export function TactileSegmented<T extends string>({
         alignItems: "center",
         gap: 2,
         padding: 3,
-        borderRadius: 11,
-        background: "rgba(11, 13, 20, 0.9)",
-        border: "1px solid rgba(255, 255, 255, 0.07)",
-        boxShadow: "inset 0 2px 5px rgba(0, 0, 0, 0.55)",
+        borderRadius: 10,
+        background: "var(--adm-input, #0B0D14)",
+        border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.08))",
       }}
     >
       {options.map((opt) => {
@@ -183,10 +179,10 @@ export function TactileSegmented<T extends string>({
             style={{
               position: "relative",
               padding: `${padY}px ${padX}px`,
-              borderRadius: 8,
+              borderRadius: 7,
               border: "none",
               background: "transparent",
-              color: active ? "#FFFFFF" : "var(--ink-soft, #9496A6)",
+              color: active ? "var(--adm-text, #F4F5F8)" : "var(--adm-text-2, #9EA4B8)",
               fontSize,
               fontWeight: active ? 600 : 500,
               cursor: "pointer",
@@ -203,11 +199,10 @@ export function TactileSegmented<T extends string>({
                 style={{
                   position: "absolute",
                   inset: 0,
-                  borderRadius: 8,
-                  background: "linear-gradient(180deg, #1E2232 0%, #151822 100%)",
-                  border: "1px solid rgba(255, 255, 255, 0.12)",
-                  boxShadow:
-                    "0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14)",
+                  borderRadius: 7,
+                  background: "var(--adm-elevated, #151822)",
+                  border: "1px solid var(--adm-border-strong, rgba(255, 255, 255, 0.13))",
+                  boxShadow: "var(--adm-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.25))",
                   zIndex: -1,
                 }}
               />
@@ -245,7 +240,7 @@ export function TactileSlider({
     <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 150 }}>
       {label && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--ink-soft, #9496A6)" }}>
+          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--adm-text-2, #9EA4B8)" }}>
             {label}
           </span>
           <span
@@ -253,9 +248,9 @@ export function TactileSlider({
             style={{
               fontSize: 11.5,
               fontWeight: 600,
-              color: "#E4E4F0",
-              background: "rgba(139, 92, 246, 0.14)",
-              border: "1px solid rgba(139, 92, 246, 0.3)",
+              color: "var(--adm-violet-text, #C4B5FD)",
+              background: "var(--adm-violet-bg, rgba(124, 58, 237, 0.12))",
+              border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.08))",
               padding: "1px 7px",
               borderRadius: 999,
               fontVariantNumeric: "tabular-nums",
@@ -271,11 +266,10 @@ export function TactileSlider({
           style={{
             position: "relative",
             width: "100%",
-            height: 7,
+            height: 6,
             borderRadius: 999,
-            background: "rgba(10, 12, 18, 0.9)",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
-            boxShadow: "inset 0 2px 4px rgba(0, 0, 0, 0.7)",
+            background: "var(--adm-track, rgba(255, 255, 255, 0.06))",
+            border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.08))",
             overflow: "hidden",
           }}
         >
@@ -283,7 +277,7 @@ export function TactileSlider({
             style={{
               width: `${pct}%`,
               height: "100%",
-              background: "linear-gradient(90deg, #7C3AED 0%, #A78BFA 100%)",
+              background: "var(--adm-violet, #7C3AED)",
               borderRadius: 999,
               transition: "width 0.08s ease-out",
             }}
@@ -293,13 +287,13 @@ export function TactileSlider({
           aria-hidden="true"
           style={{
             position: "absolute",
-            left: `calc(${pct}% - 9px)`,
-            width: 18,
-            height: 18,
+            left: `calc(${pct}% - 8px)`,
+            width: 16,
+            height: 16,
             borderRadius: "50%",
-            background: "linear-gradient(180deg, #FFFFFF 0%, #D8DCE6 100%)",
-            border: "1px solid rgba(0, 0, 0, 0.3)",
-            boxShadow: "0 2px 6px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(139, 92, 246, 0.35)",
+            background: "#FFFFFF",
+            border: "2px solid var(--adm-violet, #7C3AED)",
+            boxShadow: "var(--adm-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.25))",
             pointerEvents: "none",
             transition: "left 0.08s ease-out",
           }}
@@ -358,15 +352,13 @@ export function TactileButton({
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled ? 0.55 : 1,
         border: isPrimary
-          ? "1px solid rgba(167, 139, 250, 0.4)"
-          : "1px solid rgba(255, 255, 255, 0.07)",
+          ? "1px solid var(--adm-violet, #7C3AED)"
+          : "1px solid var(--adm-border, rgba(255, 255, 255, 0.08))",
         background: isPrimary
-          ? "linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%)"
-          : "linear-gradient(180deg, #181B27 0%, #0F1118 100%)",
-        color: "#FFFFFF",
-        boxShadow: isPrimary
-          ? "0 4px 14px rgba(124, 58, 237, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.25)"
-          : "0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06)",
+          ? "var(--adm-violet, #7C3AED)"
+          : "var(--adm-elevated, #151822)",
+        color: isPrimary ? "#FFFFFF" : "var(--adm-text, #F4F5F8)",
+        boxShadow: "var(--adm-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.25))",
         ...style,
       }}
       {...(rest as Record<string, unknown>)}
