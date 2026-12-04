@@ -1,6 +1,6 @@
 # Self-Hosted Postiz (`zebi-sg-01`)
 
-Runs `ghcr.io/gitroomhq/postiz-app:latest` with Postgres 17 and Redis 7.2, bound exclusively to `127.0.0.1:4007` so it is never exposed on the public interface directly.
+Runs `ghcr.io/gitroomhq/postiz-app:latest` with Postgres 17, Redis 7.2, and Temporal (`temporalio/auto-setup:1.28.1` using Postgres SQL visibility on the internal `postiz-net` bridge), bound exclusively to `127.0.0.1:4007` so it is never exposed on the public interface directly.
 
 ## 1. Boot on `zebi-sg-01`
 

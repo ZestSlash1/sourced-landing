@@ -14,6 +14,13 @@ services:
       NOT_SECURED: "${POSTIZ_NOT_SECURED:-true}"
       DATABASE_URL: "postgresql://${POSTGRES_USER:-postiz}:${POSTGRES_PASSWORD:-postiz_change_me}@postiz-postgres:5432/${POSTGRES_DB:-postiz}?schema=public"
       REDIS_URL: "redis://postiz-redis:6379"
+      BACKEND_INTERNAL_URL: "http://localhost:3000"
+      TEMPORAL_ADDRESS: "temporal:7233"
+      DISABLE_REGISTRATION: "${POSTIZ_DISABLE_REGISTRATION:-false}"
+      STORAGE_PROVIDER: "local"
+      UPLOAD_DIRECTORY: "/uploads"
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: "/uploads"
+      NX_ADD_PLUGINS: "false"
     volumes:
       - postiz-config:/config
       - postiz-uploads:/uploads
@@ -22,6 +29,34 @@ services:
         condition: service_healthy
       postiz-redis:
         condition: service_healthy
+      temporal:
+        condition: service_healthy
+    networks:
+      - postiz-net
+
+  temporal:
+    image: temporalio/auto-setup:1.28.1
+    container_name: sourced-postiz-temporal
+    restart: unless-stopped
+    environment:
+      DB: postgres12
+      DB_PORT: "5432"
+      POSTGRES_USER: "${POSTGRES_USER:-postiz}"
+      POSTGRES_PWD: "${POSTGRES_PASSWORD:-postiz_change_me}"
+      POSTGRES_SEEDS: postiz-postgres
+      ENABLE_ES: "false"
+      TEMPORAL_NAMESPACE: default
+      SKIP_ADD_CUSTOM_SEARCH_ATTRIBUTES: "true"
+      BIND_ON_IP: "0.0.0.0"
+    depends_on:
+      postiz-postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "temporal operator cluster health --address 127.0.0.1:7233 | grep -q SERVING && temporal operator namespace describe --address 127.0.0.1:7233 default >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     networks:
       - postiz-net
 
