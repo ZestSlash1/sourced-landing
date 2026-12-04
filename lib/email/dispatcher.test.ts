@@ -1,8 +1,21 @@
-﻿import { describe, it, expect, vi } from "vitest";
-import { renderDropEmail, deduplicateRecipients, dispatchWeeklyDrop } from "./dispatcher";
+﻿import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderDropEmail, deduplicateRecipients, dispatchWeeklyDrop, getBroadcastRecipients } from "./dispatcher";
 import type { IdeaDrop } from "@/types/idea-drop";
 
 vi.mock("server-only", () => ({}));
+
+const listSlatebaseMock = vi.fn();
+const fromMock = vi.fn();
+
+vi.mock("@/lib/slatebase/server", () => ({
+  listSlatebaseSignupEmails: () => listSlatebaseMock(),
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  getSupabaseServerClient: () => ({
+    from: (...args: unknown[]) => fromMock(...args),
+  }),
+}));
 
 const mockIdea: IdeaDrop = {
   id: "test-idea-1",
@@ -96,5 +109,49 @@ describe("dispatchWeeklyDrop in dry-run mode", () => {
     expect(result.success).toBe(true);
     expect(result.recipientCount).toBe(2);
     expect(result.subject).toContain("Client-ready P&L exports");
+  });
+});
+
+describe("getBroadcastRecipients", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("merges and deduplicates emails from subscribers, newsletter signups, and slatebase", async () => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === "sourced_subscribers") {
+        return {
+          select: () => ({
+            in: () => Promise.resolve({ data: [{ email: "Paid@Example.com" }] }),
+          }),
+        };
+      }
+      return {
+        select: () => Promise.resolve({ data: [{ email: "news@example.com" }, { email: "paid@example.com" }] }),
+      };
+    });
+    listSlatebaseMock.mockResolvedValue(["slate@example.com", "News@Example.com"]);
+
+    const recipients = await getBroadcastRecipients();
+    expect(recipients).toEqual(["paid@example.com", "news@example.com", "slate@example.com"]);
+  });
+
+  it("keeps Supabase recipients when slatebase rejects", async () => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === "sourced_subscribers") {
+        return {
+          select: () => ({
+            in: () => Promise.resolve({ data: [{ email: "paid@example.com" }] }),
+          }),
+        };
+      }
+      return {
+        select: () => Promise.resolve({ data: [{ email: "news@example.com" }] }),
+      };
+    });
+    listSlatebaseMock.mockRejectedValue(new Error("Slatebase offline"));
+
+    const recipients = await getBroadcastRecipients();
+    expect(recipients).toEqual(["paid@example.com", "news@example.com"]);
   });
 });

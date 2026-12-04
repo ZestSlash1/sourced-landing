@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { recordSignup } from "@/lib/slatebase/server";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { sendWelcomeEmail } from "@/lib/email/lifecycle";
+import { recordReferralConversion } from "@/lib/referrals/store";
 import { track } from "@/lib/track";
 import { verifySameOrigin } from "@/lib/security/csrf";
 
@@ -33,6 +35,7 @@ export async function POST(request: Request) {
     email?: unknown;
     tier?: unknown;
     source?: unknown;
+    ref?: unknown;
     hp?: unknown;
     honeypot?: unknown;
   } | null;
@@ -47,6 +50,7 @@ export async function POST(request: Request) {
   const rawTier = typeof body?.tier === "string" ? body.tier.toLowerCase() : "free";
   const tier = ALLOWED_TIERS.has(rawTier) ? rawTier : "free";
   const source = typeof body?.source === "string" ? body.source.slice(0, 100) : "hero";
+  const ref = typeof body?.ref === "string" ? body.ref.trim() : "";
 
   if (!email || !EMAIL_PATTERN.test(email)) {
     return NextResponse.json({ error: "Please provide a valid email address." }, { status: 400 });
@@ -76,6 +80,14 @@ export async function POST(request: Request) {
     });
   } catch {
     // Tracking is non-blocking
+  }
+
+  // Fire-and-forget welcome drip & optional referral attribution (never blocks response)
+  if (!result.existing) {
+    void sendWelcomeEmail(email).catch(() => {});
+  }
+  if (ref) {
+    void recordReferralConversion(ref, email).catch(() => {});
   }
 
   return NextResponse.json({

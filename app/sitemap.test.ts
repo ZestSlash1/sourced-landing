@@ -42,5 +42,10 @@ describe("sitemap", () => {
     expect(urls).toContain("https://www.getsourced.dev/stack/next-js");
     expect(urls).toContain("https://www.getsourced.dev/tools/stripe");
     expect(urls).toContain("https://www.getsourced.dev/signals");
+    expect(urls).toContain("https://www.getsourced.dev/build-with/cursor");
+    expect(urls).toContain("https://www.getsourced.dev/build-with/claude-code");
+    expect(urls).toContain("https://www.getsourced.dev/build-with/windsurf");
+    expect(urls).toContain("https://www.getsourced.dev/build-with/v0");
+    expect(urls).toContain("https://www.getsourced.dev/build-with/bolt");
   });
 });

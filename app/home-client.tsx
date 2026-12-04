@@ -10,6 +10,7 @@ import type { ProofBarData } from "./proof-bar";
 import ResearchSample from "@/components/research-sample";
 import type { IdeaDrop } from "@/types/idea-drop";
 import { trackEvent } from "@/lib/track-client";
+import { captureReferralCodeFromLocation, getStoredReferralCode } from "@/lib/referrals/client";
 import { resolveCurrency, formatPlanPrice, type Currency } from "@/lib/currency";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import { ShineBorder } from "@/components/magicui/shine-border";
@@ -162,6 +163,7 @@ export default function HomeClient({
     setFreeMessage(null);
 
     try {
+      const ref = getStoredReferralCode();
       const res = await fetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -170,6 +172,7 @@ export default function HomeClient({
           tier: "free",
           source: "pricing-card",
           hp: freeHoneypot,
+          ...(ref ? { ref } : {}),
         }),
       });
 
@@ -204,6 +207,7 @@ export default function HomeClient({
       : [];
 
   useEffect(() => {
+    captureReferralCodeFromLocation();
     fetch("/api/founding-status")
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { remaining: number; total: number } | null) => {

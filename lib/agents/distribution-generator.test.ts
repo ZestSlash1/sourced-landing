@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IdeaDrop } from "@/types/idea-drop";
-import { buildDeterministicPack, generateDistributionPack } from "./distribution-generator";
+import { buildDeterministicPack, buildUtmUrl, generateDistributionPack } from "./distribution-generator";
 
 function sampleIdea(): IdeaDrop {
   return {
@@ -45,20 +45,55 @@ describe("distribution-generator", () => {
     else process.env.OLLAMA_URL = origOllama;
   });
 
-  it("builds deterministic packs respecting character limits and canonical URL", () => {
+  it("builds deterministic packs respecting character limits and channel UTM URLs", () => {
     const idea = sampleIdea();
     const pack = buildDeterministicPack(idea);
     const expectedUrl = "https://www.getsourced.dev/feed/stripe-quickbooks-sync";
+    const expectedBluesky = buildUtmUrl("stripe-quickbooks-sync", "bluesky", "social");
+    const expectedX = buildUtmUrl("stripe-quickbooks-sync", "x", "social");
+    const expectedNewsletter = buildUtmUrl("stripe-quickbooks-sync", "newsletter", "email");
 
     expect(pack.url).toBe(expectedUrl);
     expect(pack.blueskyPost.length).toBeLessThanOrEqual(295);
-    expect(pack.blueskyPost).toContain(expectedUrl);
+    expect(pack.blueskyPost).toContain(expectedBluesky);
+    expect(pack.shortHook).toContain(expectedX);
     expect(pack.xThread).toHaveLength(3);
     for (const tweet of pack.xThread) {
       expect(tweet.length).toBeLessThanOrEqual(275);
     }
-    expect(pack.xThread[2]).toContain(expectedUrl);
-    expect(pack.newsletterBlurb).toContain(expectedUrl);
+    expect(pack.xThread[2]).toContain(expectedX);
+    expect(pack.newsletterBlurb).toContain(expectedNewsletter);
+  });
+
+  it("instructs Ollama to use channel UTM URLs and stamps bare URLs if returned", async () => {
+    process.env.OLLAMA_URL = "http://localhost:11434";
+    const expectedBluesky = buildUtmUrl("stripe-quickbooks-sync", "bluesky", "social");
+    const expectedX = buildUtmUrl("stripe-quickbooks-sync", "x", "social");
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          response: JSON.stringify({
+            short_hook: "Reconcile Stripe payouts fast: https://www.getsourced.dev/feed/stripe-quickbooks-sync",
+            bluesky_post: `Stripe payouts to QuickBooks without tears. Brief: ${expectedBluesky}`,
+            x_thread: [
+              "1/3 Founders hate matching batched Stripe payouts.",
+              "2/3 Weekend MVP: webhook + QuickBooks OAuth sync.",
+              `3/3 Grab the brief + prompts: ${expectedX}`,
+            ],
+          }),
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const pack = await generateDistributionPack(sampleIdea());
+    const promptBody = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body)).prompt as string;
+    expect(promptBody).toContain(expectedBluesky);
+    expect(promptBody).toContain(expectedX);
+    expect(pack.shortHook).toContain(expectedX);
+    expect(pack.blueskyPost).toContain(expectedBluesky);
+    expect(pack.xThread[2]).toContain(expectedX);
   });
 
   it("falls back safely when Ollama errors or omits the required URL", async () => {

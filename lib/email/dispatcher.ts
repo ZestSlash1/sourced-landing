@@ -1,6 +1,7 @@
 ﻿import "server-only";
 import type { IdeaDrop } from "@/types/idea-drop";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { listSlatebaseSignupEmails } from "@/lib/slatebase/server";
 import { notify } from "@/lib/notify";
 import { track } from "@/lib/track";
 
@@ -160,21 +161,23 @@ Manage your preferences or unsubscribe: ${APP_URL}/account
 }
 
 /**
- * Loads all active subscriber emails from sourced_subscribers and sourced_newsletter_signups.
+ * Loads all active subscriber emails from sourced_subscribers,
+ * sourced_newsletter_signups, and Slatebase (best-effort).
  */
 export async function getBroadcastRecipients(): Promise<string[]> {
   try {
     const supabase = getSupabaseServerClient();
 
-    const [subscribersRes, signupsRes] = await Promise.all([
+    const [subscribersRes, signupsRes, slatebaseEmails] = await Promise.all([
       supabase.from("sourced_subscribers").select("email").in("status", ["active", "trialing"]),
       supabase.from("sourced_newsletter_signups").select("email"),
+      listSlatebaseSignupEmails().catch(() => [] as string[]),
     ]);
 
     const subscriberEmails = (subscribersRes.data || []).map((r: { email: string }) => r.email);
     const signupEmails = (signupsRes.data || []).map((r: { email: string }) => r.email);
 
-    return deduplicateRecipients(subscriberEmails, signupEmails);
+    return deduplicateRecipients(subscriberEmails, signupEmails, slatebaseEmails);
   } catch (err) {
     console.error("[Dispatcher] Error querying broadcast recipients:", err);
     return [];

@@ -81,10 +81,16 @@ export interface QuotaStatus {
   remaining: number | null; // null = unlimited
 }
 
-export async function getQuotaStatus(subscriberId: string, tier: UserTier): Promise<QuotaStatus> {
-  const quota = MONTHLY_FULL_VIEW_QUOTA[tier];
-  if (quota === null) return { quota: null, used: 0, remaining: null };
+export async function getQuotaStatus(
+  subscriberId: string,
+  tier: UserTier,
+  bonusUnlocks = 0,
+): Promise<QuotaStatus> {
+  const baseQuota = MONTHLY_FULL_VIEW_QUOTA[tier];
+  if (baseQuota === null) return { quota: null, used: 0, remaining: null };
 
+  const effectiveBonus = tier === "free" ? Math.max(0, Math.floor(bonusUnlocks)) : 0;
+  const quota = baseQuota + effectiveBonus;
   const used = await unlockedThisMonth(subscriberId);
   return { quota, used, remaining: Math.max(0, quota - used) };
 }
@@ -94,8 +100,9 @@ export async function canUnlockIdea(
   subscriberId: string,
   ideaId: string,
   tier: UserTier,
+  bonusUnlocks = 0,
 ): Promise<{ allowed: boolean; status: QuotaStatus }> {
-  const status = await getQuotaStatus(subscriberId, tier);
+  const status = await getQuotaStatus(subscriberId, tier, bonusUnlocks);
   if (status.quota === null) return { allowed: true, status };
   if (await hasUnlockedIdea(subscriberId, ideaId)) return { allowed: true, status };
   return { allowed: status.used < status.quota, status };

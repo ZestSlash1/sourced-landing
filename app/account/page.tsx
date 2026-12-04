@@ -6,7 +6,9 @@ import { listPublishedIdeas } from "@/lib/idea-drops/repository";
 import { getSubscriberTopics } from "@/lib/subscriptions/subscriber-topics";
 import SignOutButton from "./sign-out-button";
 import OpportunityWatchButton from "@/components/opportunity-watch-button";
+import ShareUnlockBar from "@/components/share-unlock-bar";
 import { evidenceFingerprint, listOpportunityWatches } from "@/lib/idea-drops/watchlist";
+import { getReferralBonusUnlocks, getReferralCode } from "@/lib/referrals/store";
 
 export const dynamic = "force-dynamic";
 
@@ -38,8 +40,11 @@ export default async function AccountPage() {
   const graceEndsAt = formatDate(subscriber.gracePeriodEndsAt);
   const quotaResetsOn = formatDate(nextQuotaResetIso());
 
+  const bonusUnlocks = await getReferralBonusUnlocks(subscriber.email);
+  const referralCode = getReferralCode(subscriber.email);
+
   const [quota, unlockedIds, publishedIdeas, topics, watches] = await Promise.all([
-    getQuotaStatus(subscriber.id, subscriber.tier),
+    getQuotaStatus(subscriber.id, subscriber.tier, bonusUnlocks),
     unlockedIdeaIds(subscriber.id),
     listPublishedIdeas(),
     getSubscriberTopics(subscriber.id),
@@ -385,6 +390,11 @@ export default async function AccountPage() {
               : "Feed set to global view"}
           </div>
         </div>
+      </div>
+
+      {/* Share-to-Unlock Referral Bar */}
+      <div style={{ marginBottom: 24 }}>
+        <ShareUnlockBar referralCode={referralCode} bonusUnlocks={bonusUnlocks} signedIn />
       </div>
 
       {/* Dedicated Opportunity Shortlist Card (id="shortlist") */}

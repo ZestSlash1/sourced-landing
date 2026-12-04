@@ -387,7 +387,7 @@ export async function startTelegramBotLoop(shouldStop: () => boolean): Promise<v
     body: JSON.stringify({
       commands: [
         { command: "menu", description: "Open Sourced Control Center" },
-        { command: "team", description: "6-Agent crew status & controls" },
+        { command: "team", description: "7-Agent crew status & controls" },
         { command: "pulse", description: "Send Studio Pulse digest now" },
         { command: "queue", description: "Review & publish pending drops" },
         { command: "vault", description: "Copy Launch Vault distribution packs" },

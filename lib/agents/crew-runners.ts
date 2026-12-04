@@ -1,6 +1,9 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { listAllIdeas, listPublishedIdeas, upsertIdeaDrop } from "@/lib/idea-drops/repository";
+import { absoluteUrl } from "@/lib/seo";
+import { submitUrlsToIndexNow } from "@/lib/seo/indexnow";
+import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { CLASSIFICATION_CONFIDENCE_FLOOR, classifySignals } from "@/lib/ingest/classification";
 import { clusterSignals, MIN_CLUSTER_PLATFORMS, MIN_CLUSTER_SIZE } from "@/lib/ingest/clustering";
 import { checkCompetitiveLandscape } from "@/lib/ingest/competitive-landscape";
@@ -27,6 +30,7 @@ import {
 } from "@/lib/ingest/raw-signals-repository";
 import { generateDistributionPack } from "./distribution-generator";
 import { omniRouteHeaders } from "@/lib/llm/providers/omniroute";
+import { PUBLISH_CHANNELS, publishLaunchPack, type PublishChannel } from "./publishers";
 import { computeBuildabilityScore, evaluateClusterWithSkeptic } from "./skeptic-gate";
 import {
   getAgentConfig,
@@ -321,29 +325,164 @@ async function runArchitect(): Promise<CrewRunOutput> {
   };
 }
 
-async function runDistributor(): Promise<CrewRunOutput> {
-  const [config, published, existingPacks] = await Promise.all([
+const SYSTEM_CREW_SESSION_ID = "system:agent-crew";
+const DISTRIBUTION_PUBLISHED_EVENT_TYPE = "distribution_published";
+const MAX_AUTO_PUBLISH_DROPS_PER_RUN = 5;
+
+function deterministicCrewEventId(key: string): string {
+  const hash = createHash("sha256").update(key).digest("hex");
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+}
+
+export async function runDistributor(): Promise<CrewRunOutput> {
+  const supabase = getSupabaseServerClient();
+  const [config, published, existingPacks, distEventsRes] = await Promise.all([
     getAgentConfig(),
     listPublishedIdeas(),
     getDistributionPacks(),
+    supabase
+      .from("events")
+      .select("metadata")
+      .eq("session_id", SYSTEM_CREW_SESSION_ID)
+      .eq("event_type", DISTRIBUTION_PUBLISHED_EVENT_TYPE)
+      .limit(2000),
   ]);
-  const existingIds = new Set(existingPacks.map((p) => p.ideaId));
-  const missing = published.filter((idea) => !existingIds.has(idea.id)).slice(0, 3);
+
+  if (distEventsRes.error) {
+    throw new Error(`runDistributor events read failed: ${distEventsRes.error.message}`);
+  }
+
+  const publishedChannelsBySlug = new Map<string, Set<PublishChannel>>();
+  const externalUrlsBySlug = new Map<string, Record<string, string>>();
+  const validChannelSet = new Set<string>(PUBLISH_CHANNELS);
+
+  for (const row of distEventsRes.data ?? []) {
+    const meta = (row as { metadata?: Record<string, unknown> | null }).metadata;
+    if (!meta || typeof meta !== "object") continue;
+    const slug = typeof meta.slug === "string" ? meta.slug.trim() : "";
+    if (!slug) continue;
+
+    const channelSet = publishedChannelsBySlug.get(slug) ?? new Set<PublishChannel>();
+    if (Array.isArray(meta.channels)) {
+      for (const ch of meta.channels) {
+        if (typeof ch === "string" && validChannelSet.has(ch)) {
+          channelSet.add(ch as PublishChannel);
+        }
+      }
+    }
+    publishedChannelsBySlug.set(slug, channelSet);
+
+    const urls = externalUrlsBySlug.get(slug) ?? {};
+    if (meta.externalUrls && typeof meta.externalUrls === "object") {
+      for (const [k, v] of Object.entries(meta.externalUrls as Record<string, unknown>)) {
+        if (typeof v === "string" && v.trim()) {
+          urls[k] = v.trim();
+        }
+      }
+    }
+    externalUrlsBySlug.set(slug, urls);
+  }
+
+  const packByIdeaId = new Map(existingPacks.map((p) => [p.ideaId, p]));
+  const missing = published.filter((idea) => !packByIdeaId.has(idea.id)).slice(0, 3);
 
   let generated = 0;
+  const newlyGeneratedIds = new Set<string>();
   for (const idea of missing) {
     const pack = await generateDistributionPack(idea);
     await upsertDistributionPack(pack);
-    await reportNewLaunchPack(pack, config.quietAlerts);
+    packByIdeaId.set(idea.id, pack);
+    newlyGeneratedIds.add(idea.id);
     generated++;
   }
 
+  let autoPublishedCount = 0;
+  let manualFallbackCount = 0;
+  let dropsProcessed = 0;
+
+  for (const idea of published) {
+    const pack = packByIdeaId.get(idea.id);
+    if (!pack) continue;
+
+    const slug = idea.slug.trim();
+    const alreadyChannels = publishedChannelsBySlug.get(slug) ?? new Set<PublishChannel>();
+    let publishedForDrop: string[] = [];
+    let pendingForDrop: string[] = [];
+
+    if (alreadyChannels.size < PUBLISH_CHANNELS.length && dropsProcessed < MAX_AUTO_PUBLISH_DROPS_PER_RUN) {
+      dropsProcessed++;
+      const pubOut = await publishLaunchPack({
+        idea,
+        pack,
+        alreadyPublishedChannels: alreadyChannels,
+      });
+
+      autoPublishedCount += pubOut.newlyPublishedChannels.length;
+      manualFallbackCount += pubOut.pendingManualChannels.length;
+      publishedForDrop = pubOut.newlyPublishedChannels;
+      pendingForDrop = pubOut.pendingManualChannels;
+
+      if (pubOut.newlyPublishedChannels.length > 0) {
+        const mergedChannels = new Set<PublishChannel>([
+          ...Array.from(alreadyChannels),
+          ...pubOut.newlyPublishedChannels,
+        ]);
+        const mergedUrls: Record<string, string> = {
+          ...(externalUrlsBySlug.get(slug) ?? {}),
+        };
+        for (const res of pubOut.results) {
+          if (res.status === "published" && res.externalUrl) {
+            mergedUrls[res.channel] = res.externalUrl;
+          }
+        }
+
+        const { error: upsertErr } = await supabase.from("events").upsert(
+          {
+            id: deterministicCrewEventId(`${DISTRIBUTION_PUBLISHED_EVENT_TYPE}:${slug}`),
+            event_type: DISTRIBUTION_PUBLISHED_EVENT_TYPE,
+            session_id: SYSTEM_CREW_SESSION_ID,
+            metadata: {
+              slug,
+              ideaId: idea.id,
+              channels: Array.from(mergedChannels),
+              externalUrls: mergedUrls,
+              updatedAt: new Date().toISOString(),
+            },
+          },
+          { onConflict: "id" },
+        );
+
+        if (upsertErr) {
+          throw new Error(`runDistributor events write failed: ${upsertErr.message}`);
+        }
+
+        publishedChannelsBySlug.set(slug, mergedChannels);
+        externalUrlsBySlug.set(slug, mergedUrls);
+      }
+    }
+
+    if (newlyGeneratedIds.has(idea.id)) {
+      await reportNewLaunchPack(pack, config.quietAlerts, {
+        publishedChannels: publishedForDrop,
+        pendingManualChannels: pendingForDrop,
+      });
+    }
+  }
+
+  const totalPacks = existingPacks.length + generated;
+  const summary =
+    generated > 0 || autoPublishedCount > 0
+      ? `Launch vault: +${generated} pack(s) (${totalPacks} total) · Auto-posted ${autoPublishedCount} channel(s), ${manualFallbackCount} manual fallback`
+      : `Launch vault up to date (${totalPacks} packs · ${manualFallbackCount} manual fallback)`;
+
   return {
-    summary:
-      generated > 0
-        ? `Generated ${generated} launch pack(s) in vault (${existingPacks.length + generated} total)`
-        : `Launch vault up to date (${existingPacks.length} packs)`,
-    metrics: { generated, totalPacks: existingPacks.length + generated },
+    summary,
+    metrics: {
+      generated,
+      totalPacks,
+      autoPublished: autoPublishedCount,
+      manualFallback: manualFallbackCount,
+    },
   };
 }
 
@@ -463,6 +602,131 @@ async function runGuardian(): Promise<CrewRunOutput> {
   };
 }
 
+const SEO_STALE_DAYS = 180;
+const SEO_SYSTEM_SESSION_ID = "system:agent-crew";
+const SEO_PING_EVENT_TYPE = "seo_indexnow_ping";
+
+function seoDeterministicId(key: string): string {
+  const hash = createHash("sha256").update(key).digest("hex");
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+}
+
+export async function runSeoAgent(): Promise<CrewRunOutput> {
+  const supabase = getSupabaseServerClient();
+  const [published, pingRes] = await Promise.all([
+    listPublishedIdeas(),
+    supabase
+      .from("events")
+      .select("metadata")
+      .eq("event_type", SEO_PING_EVENT_TYPE)
+      .limit(2000),
+  ]);
+
+  if (pingRes.error) {
+    throw new Error(`runSeoAgent events read failed: ${pingRes.error.message}`);
+  }
+
+  const pingedSlugs = new Set<string>();
+  for (const row of pingRes.data ?? []) {
+    const meta = (row as { metadata?: Record<string, unknown> | null }).metadata;
+    if (!meta || typeof meta !== "object") continue;
+    if (typeof meta.slug === "string" && meta.slug.trim()) {
+      pingedSlugs.add(meta.slug.trim());
+    }
+    if (Array.isArray(meta.slugs)) {
+      for (const s of meta.slugs) {
+        if (typeof s === "string" && s.trim()) pingedSlugs.add(s.trim());
+      }
+    }
+  }
+
+  const unpinged = published.filter(
+    (idea) => typeof idea.slug === "string" && idea.slug.trim().length > 0 && !pingedSlugs.has(idea.slug.trim()),
+  );
+
+  let pingedCount = 0;
+  if (unpinged.length > 0) {
+    const urlsToSubmit = [
+      ...unpinged.map((idea) => absoluteUrl(`/feed/${idea.slug.trim()}`)),
+      absoluteUrl("/sitemap.xml"),
+      absoluteUrl("/llms.txt"),
+    ];
+    const indexResult = await submitUrlsToIndexNow(urlsToSubmit);
+    if (!indexResult.ok) {
+      throw new Error(`IndexNow submission failed: ${indexResult.error ?? `HTTP ${indexResult.status}`}`);
+    }
+
+    const nowIso = new Date().toISOString();
+    const rows = unpinged.map((idea) => {
+      const slug = idea.slug.trim();
+      return {
+        id: seoDeterministicId(`${SEO_PING_EVENT_TYPE}:${slug}`),
+        event_type: SEO_PING_EVENT_TYPE,
+        session_id: SEO_SYSTEM_SESSION_ID,
+        metadata: {
+          slug,
+          ideaId: idea.id,
+          url: absoluteUrl(`/feed/${slug}`),
+          pingedAt: nowIso,
+        },
+      };
+    });
+
+    const { error: upsertErr } = await supabase
+      .from("events")
+      .upsert(rows, { onConflict: "id" });
+    if (upsertErr) {
+      throw new Error(`runSeoAgent events write failed: ${upsertErr.message}`);
+    }
+    pingedCount = unpinged.length;
+  }
+
+  const staleCutoffMs = Date.now() - SEO_STALE_DAYS * 86_400_000;
+  let missingTitle = 0;
+  let missingSummary = 0;
+  let invalidSlug = 0;
+  let staleMetadata = 0;
+
+  for (const idea of published) {
+    if (!idea.title || idea.title.trim().length < 5) missingTitle++;
+    if (!idea.problem?.summary || idea.problem.summary.trim().length < 20) missingSummary++;
+    if (!idea.slug || !/^[a-z0-9-]+$/.test(idea.slug.trim())) invalidSlug++;
+    const stamp = idea.updatedAt ?? idea.publishedAt;
+    const stampMs = stamp ? Date.parse(stamp) : Number.NaN;
+    if (Number.isNaN(stampMs) || stampMs < staleCutoffMs) staleMetadata++;
+  }
+
+  const auditGaps = missingTitle + missingSummary + invalidSlug + staleMetadata;
+  const gapParts: string[] = [];
+  if (missingTitle) gapParts.push(`title:${missingTitle}`);
+  if (missingSummary) gapParts.push(`summary:${missingSummary}`);
+  if (invalidSlug) gapParts.push(`slug:${invalidSlug}`);
+  if (staleMetadata) gapParts.push(`stale:${staleMetadata}`);
+
+  const pingLabel =
+    pingedCount > 0
+      ? `IndexNow pinged ${pingedCount} drop(s) + sitemap/llms.txt`
+      : `IndexNow up to date (${published.length}/${published.length} drops)`;
+  const auditLabel =
+    auditGaps > 0
+      ? `SEO audit: ${auditGaps} gap(s) (${gapParts.join(", ")})`
+      : "SEO audit: 0 gaps";
+
+  return {
+    summary: `${pingLabel} · ${auditLabel}`,
+    metrics: {
+      publishedCount: published.length,
+      pingedCount,
+      alreadyPingedCount: Math.max(0, published.length - unpinged.length),
+      auditGaps,
+      missingTitle,
+      missingSummary,
+      invalidSlug,
+      staleMetadata,
+    },
+  };
+}
+
 export async function executeCrewAgent(agentId: AgentId): Promise<CrewRunOutput> {
   switch (agentId) {
     case "scout":
@@ -477,5 +741,7 @@ export async function executeCrewAgent(agentId: AgentId): Promise<CrewRunOutput>
       return runDistributor();
     case "guardian":
       return runGuardian();
+    case "seo":
+      return runSeoAgent();
   }
 }

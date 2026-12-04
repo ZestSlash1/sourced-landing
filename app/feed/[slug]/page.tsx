@@ -33,6 +33,10 @@ import { BriefGraphFallback } from "@/components/r3f/brief-graph-fallback";
 import OpportunityWatchButton from "@/components/opportunity-watch-button";
 import { evidenceSummary } from "@/lib/idea-drops/evidence-summary";
 import { evidenceFingerprint, listOpportunityWatches } from "@/lib/idea-drops/watchlist";
+import { getReferralBonusUnlocks, getReferralCode } from "@/lib/referrals/store";
+import { sendQuotaExhaustedEmail } from "@/lib/email/lifecycle";
+import PaywallUpgradeCard from "@/components/paywall-upgrade-card";
+import ShareUnlockBar from "@/components/share-unlock-bar";
 
 const BriefSolutionGraph = nextDynamic(
   () => import("@/components/r3f/brief-solution-graph").then((m) => m.BriefSolutionGraph),
@@ -87,8 +91,13 @@ export default async function IdeaDetailPage({ params }: { params: { slug: strin
   if (!idea) notFound();
 
   const viewer = await resolveViewerContext();
-  const access = await resolveAndRecordAccess(idea, viewer);
+  const bonusUnlocks = viewer.email ? await getReferralBonusUnlocks(viewer.email) : 0;
+  const access = await resolveAndRecordAccess(idea, viewer, bonusUnlocks);
+  if (access.kind === "quota-locked" && viewer.email && viewer.tier === "free") {
+    void sendQuotaExhaustedEmail(viewer.email, idea.slug).catch(() => {});
+  }
   const scoped = access.idea;
+  const referralCode = viewer.email ? getReferralCode(viewer.email) : null;
   const summary = evidenceSummary(idea.evidence);
   const watches = viewer.userId ? await listOpportunityWatches(viewer.userId) : [];
   const watch = watches.find((item) => item.ideaId === idea.id);
@@ -677,152 +686,120 @@ export default async function IdeaDetailPage({ params }: { params: { slug: strin
           <section id="build-brief">
             <div className="gated-zone">
               {access.kind === "signed-out" ? (
-                <div
-                  className="locked-preview-container"
-                  style={{
-                    position: "relative",
-                    overflow: "hidden",
-                    borderRadius: 16,
-                    border: "1px solid var(--line)",
-                  }}
-                >
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                   <div
+                    className="locked-preview-container"
                     style={{
-                      filter: "blur(5px)",
-                      opacity: 0.4,
-                      pointerEvents: "none",
-                      padding: "24px 28px",
-                      userSelect: "none",
+                      position: "relative",
+                      overflow: "hidden",
+                      borderRadius: 16,
+                      border: "1px solid var(--line)",
                     }}
-                    aria-hidden="true"
                   >
-                    <div className="eyebrow" style={{ color: "var(--violet)" }}>Build brief · Core loop</div>
-                    <p style={{ fontWeight: 600 }}>1. Connect user accounts and normalize multi-source transaction records</p>
-                    <p>2. Automatically generate branded, client-ready financial PDF statements</p>
-                    <div style={{ height: 16 }} />
-                    <div className="eyebrow" style={{ color: "var(--violet)" }}>PostgreSQL DDL & Prisma Schema</div>
                     <div
                       style={{
-                        background: "#15161A",
-                        height: 100,
-                        borderRadius: 8,
-                        padding: 12,
-                        color: "#fff",
-                        fontFamily: "monospace",
-                        fontSize: 12,
+                        filter: "blur(5px)",
+                        opacity: 0.4,
+                        pointerEvents: "none",
+                        padding: "24px 28px",
+                        userSelect: "none",
                       }}
+                      aria-hidden="true"
                     >
-                      CREATE TABLE clients ( id UUID PRIMARY KEY, name TEXT NOT NULL );
+                      <div className="eyebrow" style={{ color: "var(--violet)" }}>Build brief · Core loop</div>
+                      <p style={{ fontWeight: 600 }}>1. Connect user accounts and normalize multi-source transaction records</p>
+                      <p>2. Automatically generate branded, client-ready financial PDF statements</p>
+                      <div style={{ height: 16 }} />
+                      <div className="eyebrow" style={{ color: "var(--violet)" }}>PostgreSQL DDL & Prisma Schema</div>
+                      <div
+                        style={{
+                          background: "#15161A",
+                          height: 88,
+                          borderRadius: 8,
+                          padding: 12,
+                          color: "#fff",
+                          fontFamily: "monospace",
+                          fontSize: 12,
+                        }}
+                      >
+                        CREATE TABLE clients ( id UUID PRIMARY KEY, name TEXT NOT NULL );
+                      </div>
                     </div>
                   </div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      background: "rgba(10, 12, 18, 0.88)",
-                      backdropFilter: "blur(6px)",
-                      padding: 24,
-                      textAlign: "center",
-                    }}
-                  >
-                    <span style={{ fontSize: 24, marginBottom: 8 }}>🔒</span>
-                    <h3 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 700 }}>Full Build Brief Gated</h3>
-                    <p style={{ margin: "0 0 16px", fontSize: 14, color: "var(--ink-soft)", maxWidth: 440 }}>
-                      Sign in to unlock the full build loop, turnkey agent prompts (Claude Code, Cursor, v0), matched APIs, and instant database DDL schema.
-                    </p>
-                    <Link
-                      href={`/login?next=${encodeURIComponent(`/feed/${scoped.slug}`)}`}
-                      className="btn btn-primary"
-                      style={{ padding: "8px 20px" }}
-                    >
-                      Sign in to unlock
-                    </Link>
-                  </div>
+                  <PaywallUpgradeCard
+                    slug={scoped.slug}
+                    lockReason="signed-out"
+                    signedIn={false}
+                    isUsd={isUsd}
+                  />
                 </div>
               ) : access.kind === "quota-locked" ? (
-                <div className="locked-callout">
-                  <p style={{ margin: "0 0 14px", fontSize: 14, color: "var(--ink-soft)" }}>
-                    You&apos;ve used all {access.quota.quota} of your full idea{access.quota.quota === 1 ? "" : "s"} this
-                    month. Resets{" "}
-                    {new Date(nextQuotaResetIso()).toLocaleDateString("en-US", { month: "long", day: "numeric" })}.
-                  </p>
-                  <Link href="/#pricing" className="btn btn-primary">
-                    Upgrade for more
-                  </Link>
-                  <p style={{ marginTop: 12 }}>
-                    <Link href="/#sample">Inspect the complete free sample first →</Link>
-                  </p>
-                </div>
+                <PaywallUpgradeCard
+                  slug={scoped.slug}
+                  lockReason="quota-locked"
+                  signedIn
+                  isUsd={isUsd}
+                  quotaUsed={access.quota.used}
+                  quotaLimit={access.quota.quota}
+                  resetIso={nextQuotaResetIso()}
+                />
               ) : access.kind === "tier-locked" ? (
-                <div
-                  className="locked-preview-container"
-                  style={{
-                    position: "relative",
-                    overflow: "hidden",
-                    borderRadius: 16,
-                    border: "1px solid var(--line)",
-                  }}
-                >
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                   <div
+                    className="locked-preview-container"
                     style={{
-                      filter: "blur(5px)",
-                      opacity: 0.4,
-                      pointerEvents: "none",
-                      padding: "24px 28px",
-                      userSelect: "none",
+                      position: "relative",
+                      overflow: "hidden",
+                      borderRadius: 16,
+                      border: "1px solid var(--line)",
                     }}
-                    aria-hidden="true"
                   >
-                    <div className="eyebrow" style={{ color: "var(--violet)" }}>Turnkey Agent Prompts · Claude Code & Cursor</div>
-                    <p style={{ fontWeight: 600 }}>Ready-to-paste build prompts with step constraints and zero-slop specifications</p>
-                    <div style={{ height: 16 }} />
-                    <div className="eyebrow" style={{ color: "var(--violet)" }}>Matched APIs & Free-tier Limits</div>
                     <div
                       style={{
-                        background: "var(--surface-elevated)",
-                        height: 80,
-                        borderRadius: 8,
-                        padding: 12,
-                        border: "1px solid var(--line)",
+                        filter: "blur(5px)",
+                        opacity: 0.4,
+                        pointerEvents: "none",
+                        padding: "24px 28px",
+                        userSelect: "none",
                       }}
+                      aria-hidden="true"
                     >
-                      Verified API documentation links, endpoint rate limits, and authentication patterns
+                      <div className="eyebrow" style={{ color: "var(--violet)" }}>Turnkey Agent Prompts · Claude Code & Cursor</div>
+                      <p style={{ fontWeight: 600 }}>Ready-to-paste build prompts with step constraints and zero-slop specifications</p>
+                      <div style={{ height: 16 }} />
+                      <div className="eyebrow" style={{ color: "var(--violet)" }}>Matched APIs & Free-tier Limits</div>
+                      <div
+                        style={{
+                          background: "var(--surface-elevated)",
+                          height: 80,
+                          borderRadius: 8,
+                          padding: 12,
+                          border: "1px solid var(--line)",
+                        }}
+                      >
+                        Verified API documentation links, endpoint rate limits, and authentication patterns
+                      </div>
                     </div>
                   </div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      background: "rgba(10, 12, 18, 0.88)",
-                      backdropFilter: "blur(6px)",
-                      padding: 24,
-                      textAlign: "center",
-                    }}
-                  >
-                    <span style={{ fontSize: 24, marginBottom: 8 }}>🔒</span>
-                    <h3 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 700 }}>Available on Builder & Studio</h3>
-                    <p style={{ margin: "0 0 16px", fontSize: 14, color: "var(--ink-soft)", maxWidth: 440 }}>
-                      Unlock this brief, DDL database schemas, and turnkey Cursor/.cursorrules exports with the Builder plan.
-                    </p>
-                    <Link href="/#pricing" className="btn btn-primary" style={{ padding: "8px 20px" }}>
-                      {isUsd ? "Unlock with Builder ($4.80/mo)" : "Unlock with Builder (₹399/mo)"}
-                    </Link>
-                    <p style={{ marginTop: 12 }}>
-                      <Link href="/#sample">Read the complete free sample first →</Link>
-                    </p>
-                  </div>
+                  <PaywallUpgradeCard
+                    slug={scoped.slug}
+                    lockReason="tier-locked"
+                    signedIn={Boolean(viewer.userId)}
+                    isUsd={isUsd}
+                  />
                 </div>
               ) : (
                 <FullBrief idea={scoped as IdeaDrop} subscriberId={viewer.subscriberId ?? undefined} />
               )}
+            </div>
+
+            <div style={{ marginTop: 20 }}>
+              <ShareUnlockBar
+                slug={idea.slug}
+                referralCode={referralCode}
+                bonusUnlocks={bonusUnlocks}
+                signedIn={Boolean(viewer.userId)}
+              />
             </div>
           </section>
 

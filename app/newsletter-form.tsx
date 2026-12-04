@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { captureReferralCodeFromLocation, getStoredReferralCode } from "@/lib/referrals/client";
 import { trackEvent } from "@/lib/track-client";
 
 export default function NewsletterForm({ sourcePath }: { sourcePath: "/" | "/feed" | "/methodology" }) {
@@ -8,15 +9,20 @@ export default function NewsletterForm({ sourcePath }: { sourcePath: "/" | "/fee
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
 
+  useEffect(() => {
+    captureReferralCodeFromLocation();
+  }, []);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("submitting");
     setMessage("");
     try {
+      const ref = getStoredReferralCode();
       const response = await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, sourcePath }),
+        body: JSON.stringify({ email, sourcePath, ...(ref ? { ref } : {}) }),
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "We couldn't save your email. Please try again.");

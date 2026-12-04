@@ -1,6 +1,6 @@
 import type { PollerId } from "@/lib/ingest/poller-ids";
 
-export type AgentId = "scout" | "triage" | "arbiter" | "architect" | "distributor" | "guardian";
+export type AgentId = "scout" | "triage" | "arbiter" | "architect" | "distributor" | "guardian" | "seo";
 export type AgentStatus = "idle" | "working" | "error";
 
 export const AGENT_IDS: readonly AgentId[] = [
@@ -10,6 +10,7 @@ export const AGENT_IDS: readonly AgentId[] = [
   "architect",
   "distributor",
   "guardian",
+  "seo",
 ];
 
 export interface AgentMeta {
@@ -62,6 +63,13 @@ export const AGENT_ROSTER: readonly AgentMeta[] = [
     role: "Self-Healing & Source ROI Analyst",
     defaultIntervalSec: 120,
     description: "Emits falcon heartbeats, heals stuck jobs, probes Ollama/OmniRoute, and updates Source ROI weights.",
+  },
+  {
+    id: "seo",
+    name: "SEO",
+    role: "SEO & GEO Maintainer",
+    defaultIntervalSec: 21_600,
+    description: "Pings IndexNow for newly published drops, refreshes sitemap/llms.txt signals, and audits brief metadata.",
   },
 ];
 

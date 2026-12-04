@@ -12,6 +12,8 @@ const INTERVAL_OPTIONS = [
   { value: 1800, label: "30m" },
   { value: 3600, label: "1h" },
   { value: 7200, label: "2h" },
+  { value: 21600, label: "6h" },
+  { value: 43200, label: "12h" },
 ];
 
 function formatAge(iso: string | null): string {
@@ -149,7 +151,7 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
             </span>
           </div>
           <p className="adm-page-sub adm-mono" style={{ fontSize: 12 }}>
-            6-agent intelligence loop · Falcon local compute + Rust clustering
+            7-agent intelligence loop · Falcon local compute + Rust clustering
           </p>
         </div>
 
@@ -256,11 +258,11 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
           activeRt?.lastDurationMs ? formatDuration(activeRt.lastDurationMs) : "live"
         }
         isThinking={Boolean(activeAgent) || busyKey !== null}
-        quickPrompts={["Run scout", "Run triage", "Run architect", "Send pulse"]}
+        quickPrompts={["Run scout", "Run triage", "Run architect", "Run seo", "Send pulse"]}
         onSubmit={handleCrewCommand}
       />
 
-      {/* 6-Agent Roster Grid */}
+      {/* 7-Agent Roster Grid */}
       <div
         style={{
           display: "grid",

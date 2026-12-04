@@ -59,10 +59,11 @@ describe("telegram-reporter", () => {
     expect(escMd("hello_world *bold* `code` [link")).toBe("hello\\_world \\*bold\\* \\`code\\` \\[link");
   });
 
-  it("formats /team roster with all 6 agents and valid <=64-byte callback_data", () => {
+  it("formats /team roster with all 7 agents and valid <=64-byte callback_data", () => {
     const snap = makeSnapshot();
     const { text, replyMarkup } = formatTeamRosterMessage(snap, Date.parse("2026-12-03T09:01:00.000Z"));
     expect(text).toContain("Sourced Autonomous Crew");
+    expect(AGENT_ROSTER).toHaveLength(7);
     for (const meta of AGENT_ROSTER) {
       expect(text).toContain(meta.name);
     }

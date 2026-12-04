@@ -30,6 +30,7 @@ const AGENT_SHORT_LABELS: Record<AgentId, string> = {
   architect: "Architect",
   distributor: "Distributor",
   guardian: "Guardian",
+  seo: "SEO",
 };
 
 export function agentLabel(id: AgentId): string {
@@ -349,11 +350,31 @@ export async function reportNewDraftReady(
   });
 }
 
-export async function reportNewLaunchPack(pack: DistributionPack, quietAlerts: boolean): Promise<boolean> {
+export interface LaunchPackPublishSummary {
+  publishedChannels?: string[];
+  pendingManualChannels?: string[];
+}
+
+export async function reportNewLaunchPack(
+  pack: DistributionPack,
+  quietAlerts: boolean,
+  publishSummary?: LaunchPackPublishSummary,
+): Promise<boolean> {
+  const autoLine =
+    publishSummary?.publishedChannels && publishSummary.publishedChannels.length > 0
+      ? `\n✅ *Auto-posted:* \`${codeSafe(publishSummary.publishedChannels.join(", "))}\``
+      : "";
+  const manualLine =
+    publishSummary?.pendingManualChannels && publishSummary.pendingManualChannels.length > 0
+      ? `\n📋 *Manual copy/approval:* \`${codeSafe(publishSummary.pendingManualChannels.join(", "))}\``
+      : "";
+
   const msg =
     `📦 *Launch Vault Pack Ready*\n` +
     `📌 *${escMd(pack.title)}*\n` +
-    `_${escMd(pack.shortHook)}_`;
+    `_${escMd(pack.shortHook)}_` +
+    autoLine +
+    manualLine;
 
   return sendTelegramMessage(msg, {
     disableNotification: quietAlerts,

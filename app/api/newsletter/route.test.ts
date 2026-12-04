@@ -4,6 +4,8 @@ import { POST } from "./route";
 const upsertMock = vi.fn();
 const getCurrentUserMock = vi.fn();
 const trackMock = vi.fn();
+const sendWelcomeEmailMock = vi.fn().mockResolvedValue({ sent: false });
+const recordReferralConversionMock = vi.fn().mockResolvedValue({ recorded: false });
 
 vi.mock("@/lib/supabase/server", () => ({
   getSupabaseServerClient: () => ({
@@ -19,6 +21,14 @@ vi.mock("@/lib/auth/current-user", () => ({
 
 vi.mock("@/lib/track", () => ({
   track: (...args: unknown[]) => trackMock(...args),
+}));
+
+vi.mock("@/lib/email/lifecycle", () => ({
+  sendWelcomeEmail: (...args: unknown[]) => sendWelcomeEmailMock(...args),
+}));
+
+vi.mock("@/lib/referrals/store", () => ({
+  recordReferralConversion: (...args: unknown[]) => recordReferralConversionMock(...args),
 }));
 
 describe("POST /api/newsletter", () => {
@@ -64,7 +74,7 @@ describe("POST /api/newsletter", () => {
     upsertMock.mockResolvedValue({ error: null });
     getCurrentUserMock.mockResolvedValue({ id: "user_abc" });
 
-    const res = await POST(makeRequest({ email: "User@Example.com ", sourcePath: "/feed" }));
+    const res = await POST(makeRequest({ email: "User@Example.com ", sourcePath: "/feed", ref: "a1b2c3d4" }));
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.ok).toBe(true);
@@ -78,5 +88,7 @@ describe("POST /api/newsletter", () => {
       userId: "user_abc",
       path: "/feed",
     });
+    expect(sendWelcomeEmailMock).toHaveBeenCalledWith("user@example.com");
+    expect(recordReferralConversionMock).toHaveBeenCalledWith("a1b2c3d4", "user@example.com");
   });
 });

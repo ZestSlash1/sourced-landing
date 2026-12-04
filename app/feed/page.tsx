@@ -7,6 +7,7 @@ import { previewAccess, resolveViewerContext } from "@/lib/idea-drops/resolve-ac
 import { getTriangulationMap } from "@/lib/idea-drops/triangulation";
 import { getSubscriberByUserId } from "@/lib/subscriptions/store";
 import { getSubscriberTopics } from "@/lib/subscriptions/subscriber-topics";
+import { getReferralBonusUnlocks } from "@/lib/referrals/store";
 import { absoluteUrl } from "@/lib/seo";
 import NewsletterForm from "../newsletter-form";
 import FeedBrowser, { type FeedCardData } from "@/components/feed-browser";
@@ -45,7 +46,8 @@ export default async function FeedPage() {
 
   const ideas = await listPublishedIdeas(topics.length > 0 ? topics : undefined);
   const alreadyUnlocked = viewer.subscriberId ? await unlockedIdeaIds(viewer.subscriberId) : new Set<string>();
-  const access = await Promise.all(ideas.map((idea) => previewAccess(idea, viewer, alreadyUnlocked)));
+  const bonusUnlocks = viewer.email ? await getReferralBonusUnlocks(viewer.email) : 0;
+  const access = await Promise.all(ideas.map((idea) => previewAccess(idea, viewer, alreadyUnlocked, bonusUnlocks)));
   const triangulationByIdeaId = await getTriangulationMap(ideas);
 
   const cardItems: FeedCardData[] = access.map((result) => {

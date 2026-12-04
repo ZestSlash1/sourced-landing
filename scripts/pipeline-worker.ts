@@ -51,7 +51,7 @@ async function main() {
   }
 
   const host = os.hostname();
-  console.log(`[worker] Sourced 6-Agent Autonomous Crew starting on ${host}...`);
+  console.log(`[worker] Sourced 7-Agent Autonomous Crew starting on ${host}...`);
   if (isTelegramConfigured()) {
     console.log("[worker] Telegram reporter & interactive bot listener enabled");
     void startTelegramBotLoop(() => stopping);

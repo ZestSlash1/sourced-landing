@@ -1,5 +1,5 @@
 import "server-only";
-import { Client, Databases, ID, Permission, Role } from "node-appwrite";
+import { Client, Databases, ID, Query } from "node-appwrite";
 
 export interface SignupRecord {
   email: string;
@@ -112,6 +112,39 @@ export async function recordSignup(signup: SignupRecord): Promise<SignupResult> 
       success: false,
       error: msg,
     };
+  }
+}
+
+/**
+ * Best-effort list of signup emails stored in Slatebase.
+ * Returns any in-memory dev fallback emails if SLATEBASE_API_KEY is unset,
+ * and fails safe to [] on any error so callers are never broken.
+ */
+export async function listSlatebaseSignupEmails(): Promise<string[]> {
+  try {
+    if (!process.env.SLATEBASE_API_KEY) {
+      return Array.from(devFallbackSignups.keys());
+    }
+
+    const { databases, databaseId, collectionId } = getSlatebaseDatabases();
+    const emails: string[] = [];
+    let cursor: string | undefined;
+
+    for (let page = 0; page < 20; page++) {
+      const queries = [Query.limit(100), ...(cursor ? [Query.cursorAfter(cursor)] : [])];
+      const res = await databases.listDocuments(databaseId, collectionId, queries);
+      for (const doc of res.documents) {
+        const email = (doc as unknown as { email?: unknown }).email;
+        if (typeof email === "string") emails.push(email);
+      }
+      if (res.documents.length < 100) break;
+      cursor = res.documents[res.documents.length - 1].$id;
+    }
+
+    return emails;
+  } catch (err) {
+    console.warn("[Slatebase] Failed to list signup emails:", err);
+    return [];
   }
 }
 

@@ -8,14 +8,16 @@ import { reportAgentFailure, reportAgentStageUpdate } from "./telegram-reporter"
 import { AGENT_IDS, type AgentId } from "./types";
 
 export function shouldNotifyStageUpdate(
-  _agentId: AgentId,
-  _metrics: Record<string, number | string>,
+  agentId: AgentId,
+  metrics: Record<string, number | string>,
   manual = false,
 ): boolean {
   // Routine autopilot ticks (Scout, Triage, Arbiter, Guardian) log to activityLog
-  // and roll up into the Studio Pulse. Only notify Telegram on explicit manual runs;
-  // high-signal outcomes (new drafts, launch packs, failures) have dedicated alerts.
-  return manual;
+  // and roll up into the Studio Pulse. Only notify Telegram on explicit manual runs,
+  // newly pinged IndexNow batches from SEO, or dedicated high-signal alerts.
+  if (manual) return true;
+  if (agentId === "seo" && Number(metrics.pingedCount ?? 0) > 0) return true;
+  return false;
 }
 
 async function runSingleAgentWithTelemetry(

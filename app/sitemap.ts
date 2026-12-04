@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { listPublishedIdeas, listPublishedSlugsForSitemap } from "@/lib/idea-drops/repository";
 import { categoryFacets, platformFacets, stackFacets, apiFacets } from "@/lib/idea-drops/facets";
+import { BUILD_WITH_TOOL_SLUGS } from "@/lib/seo/build-with";
 import { absoluteUrl } from "@/lib/seo";
 
 /**
@@ -38,6 +39,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "daily" as const,
     priority: i === 0 ? 0.5 : 0.2,
   }));
+  const buildWithEntries = BUILD_WITH_TOOL_SLUGS.map((tool) => ({
+    url: absoluteUrl(`/build-with/${tool}`),
+    changeFrequency: "daily" as const,
+    priority: 0.7,
+  }));
 
   return [
     { url: absoluteUrl("/"), changeFrequency: "weekly", priority: 1 },
@@ -45,6 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/methodology"), changeFrequency: "weekly", priority: 0.5 },
     { url: absoluteUrl("/rejected"), changeFrequency: "daily", priority: 0.3 },
     { url: absoluteUrl("/category"), changeFrequency: "weekly", priority: 0.6 },
+    ...buildWithEntries,
     ...briefs.map((brief) => ({
       url: absoluteUrl(`/feed/${brief.slug}`),
       lastModified: new Date(brief.updatedAt),

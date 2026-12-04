@@ -4,6 +4,8 @@ import { POST } from "./route";
 const recordSignupMock = vi.fn();
 const getCurrentUserMock = vi.fn();
 const trackMock = vi.fn();
+const sendWelcomeEmailMock = vi.fn().mockResolvedValue({ sent: false });
+const recordReferralConversionMock = vi.fn().mockResolvedValue({ recorded: false });
 
 vi.mock("@/lib/slatebase/server", () => ({
   recordSignup: (...args: unknown[]) => recordSignupMock(...args),
@@ -15,6 +17,14 @@ vi.mock("@/lib/auth/current-user", () => ({
 
 vi.mock("@/lib/track", () => ({
   track: (...args: unknown[]) => trackMock(...args),
+}));
+
+vi.mock("@/lib/email/lifecycle", () => ({
+  sendWelcomeEmail: (...args: unknown[]) => sendWelcomeEmailMock(...args),
+}));
+
+vi.mock("@/lib/referrals/store", () => ({
+  recordReferralConversion: (...args: unknown[]) => recordReferralConversionMock(...args),
 }));
 
 describe("POST /api/signup (Slatebase Integration)", () => {
@@ -57,7 +67,7 @@ describe("POST /api/signup (Slatebase Integration)", () => {
     getCurrentUserMock.mockResolvedValue({ id: "usr_456" });
 
     const res = await POST(
-      makeRequest({ email: "founder@startup.io", tier: "free", source: "hero" })
+      makeRequest({ email: "founder@startup.io", tier: "free", source: "hero", ref: "b2c3d4e5" })
     );
 
     expect(res.status).toBe(200);
@@ -71,6 +81,8 @@ describe("POST /api/signup (Slatebase Integration)", () => {
         source: "hero",
       })
     );
+    expect(sendWelcomeEmailMock).toHaveBeenCalledWith("founder@startup.io");
+    expect(recordReferralConversionMock).toHaveBeenCalledWith("b2c3d4e5", "founder@startup.io");
   });
 
   it("handles duplicate existing email gracefully without error", async () => {

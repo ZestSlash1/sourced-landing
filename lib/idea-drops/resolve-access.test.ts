@@ -147,4 +147,12 @@ describe("resolveAndRecordAccess", () => {
     expect(result.kind).toBe("quota-locked");
     expect(recordUnlock).not.toHaveBeenCalled();
   });
+
+  it("forwards bonusUnlocks to canUnlockIdea when positive", async () => {
+    canUnlockIdea.mockResolvedValue({ allowed: true, status: { quota: 3, used: 1, remaining: 2 } });
+    const idea = makeIdea({ tier: "free" });
+    const result = await resolveAndRecordAccess(idea, { subscriberId: "sub-1", userId: null, tier: "free" }, 2);
+    expect(result.kind).toBe("full");
+    expect(canUnlockIdea).toHaveBeenCalledWith("sub-1", "idea-1", "free", 2);
+  });
 });

@@ -12,9 +12,11 @@ describe("shouldNotifyStageUpdate", () => {
     expect(shouldNotifyStageUpdate("architect", { drafted: 1 })).toBe(false);
     expect(shouldNotifyStageUpdate("distributor", { generated: 1 })).toBe(false);
     expect(shouldNotifyStageUpdate("guardian", { healedJobs: 1 })).toBe(false);
+    expect(shouldNotifyStageUpdate("seo", { pingedCount: 0 })).toBe(false);
   });
 
-  it("notifies when an agent run is triggered manually", () => {
+  it("notifies when seo pings a new batch of URLs or when any agent is triggered manually", () => {
+    expect(shouldNotifyStageUpdate("seo", { pingedCount: 2 })).toBe(true);
     expect(shouldNotifyStageUpdate("scout", { lastInserted: 0 }, true)).toBe(true);
     expect(shouldNotifyStageUpdate("triage", { complaintsFound: 4, embedded: 4 }, true)).toBe(true);
     expect(shouldNotifyStageUpdate("arbiter", { approvedAdded: 0, rejectedAdded: 0 }, true)).toBe(true);
