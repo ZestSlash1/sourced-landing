@@ -6,9 +6,8 @@ import type { PipelineRunRow } from "@/lib/ingest/pipeline-runs-repository";
 import { RadialRingsChart } from "@/components/boardui/radial-rings-chart";
 import { PillBarChart, type PillBarSeries } from "@/components/boardui/pill-bar-chart";
 import { DateRangePicker, type DateRangeValue } from "@/components/boardui/date-range-picker";
-import { TactileButton } from "@/components/uipeak/tactile-controls";
 
-const RING_PALETTE = ["#A3E635", "#38BDF8", "#A78BFA", "#F472B6", "#FBBF24"];
+const RING_PALETTE = ["#7C3AED", "#10B981", "#38BDF8", "#A78BFA", "#F59E0B"];
 
 export function BoardAnalyticsOverview({
   summary,
@@ -117,39 +116,30 @@ export function BoardAnalyticsOverview({
   })}`;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 20 }}>
-      {/* Toolbar with DateRangePicker trigger */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
-          position: "relative",
-        }}
-      >
-        <span
-          className="mono"
-          style={{
-            fontSize: 11.5,
-            color: "var(--ink-soft, #9496A6)",
-            textTransform: "uppercase",
-            letterSpacing: "0.06em",
-          }}
-        >
-          BoardUI Telemetry Overview
-        </span>
+    <section className="adm-card" style={{ marginBottom: 20 }}>
+      <div className="adm-panel-header" style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <h2 className="adm-panel-title">Telemetry Overview</h2>
+          <span className="adm-badge adm-badge-violet">
+            <span className="adm-dot adm-dot-violet" aria-hidden="true" />
+            {filteredRuns.length} runs
+          </span>
+        </div>
 
         <div style={{ position: "relative" }}>
-          <TactileButton
-            variant="ghost"
+          <button
             type="button"
+            className="adm-btn adm-btn-sm adm-btn-ghost adm-mono"
             onClick={() => setPickerOpen((o) => !o)}
-            style={{ fontSize: 12, padding: "6px 12px" }}
           >
-            <span>📅 {rangeLabel}</span>
-          </TactileButton>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span>{rangeLabel}</span>
+          </button>
 
           {pickerOpen && (
             <div
@@ -173,34 +163,37 @@ export function BoardAnalyticsOverview({
         </div>
       </div>
 
-      {/* 2-Column BoardUI Cards */}
       <div
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))",
-          gap: 16,
+          gap: 14,
           alignItems: "stretch",
         }}
       >
-        <RadialRingsChart
-          title="Events & Traffic Mix"
-          total={summary.uniqueSessions}
-          deltaLabel={
-            summary.conversionRate !== null
-              ? `${summary.conversionRate.toFixed(1)}% conv`
-              : `${summary.signups} signups`
-          }
-          timeframeLabel={`Last ${summary.windowDays}d`}
-          items={radialItems}
-          onTimeframeClick={() => setPickerOpen((o) => !o)}
-        />
+        <div className="adm-card-tight" style={{ padding: 0, border: "none", background: "transparent", boxShadow: "none" }}>
+          <RadialRingsChart
+            title="Events & Traffic Mix"
+            total={summary.uniqueSessions}
+            deltaLabel={
+              summary.conversionRate !== null
+                ? `${summary.conversionRate.toFixed(1)}% conv`
+                : `${summary.signups} signups`
+            }
+            timeframeLabel={`Last ${summary.windowDays}d`}
+            items={radialItems}
+            onTimeframeClick={() => setPickerOpen((o) => !o)}
+          />
+        </div>
 
-        <PillBarChart
-          title="Pipeline Yield"
-          series={pillSeries}
-          accent="lime"
-        />
+        <div className="adm-card-tight" style={{ padding: 0, border: "none", background: "transparent", boxShadow: "none" }}>
+          <PillBarChart
+            title="Pipeline Yield"
+            series={pillSeries}
+            accent="violet"
+          />
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

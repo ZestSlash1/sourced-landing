@@ -1,9 +1,17 @@
 # Handoff Note
 
 **Last updated by:** Antigravity
-**Date:** 2026-12-04
+**Date:** 2026-12-05
 
 ## Current state
+- **Admin Panel "Obsidian Precision" Visual Overhaul (`app/admin/*`, `components/uipeak/tactile-controls.tsx`, `components/boardui/*`, `docs/superpowers/specs/2026-12-05-admin-obsidian-precision-design.md`)**:
+  - **Unified Design System (`app/admin/admin-v2.css`)**: Scoped Linear × Raycast Precision Dark CSS token & component layer (`#08090E` canvas, `#0B0C12` rail, `#0F1118` hairline cards, `#151822` elevated/hover, `1px` specular borders, `6px–12px` architectural radii, `Space Grotesk` / `Inter` / `JetBrains Mono` with `tabular-nums`, surgical Violet `#7C3AED` + Emerald `#10B981` + Amber + Rose signals). Retired competing chartreuse `#A3E635` accents across `uipeak`/`boardui` and legacy `20px` bubbly gradients; `app/globals.css` public tokens untouched.
+  - **Workspace Shell, `⌘K` Command Palette & Pipeline Drawer (`app/admin/admin-shell.tsx`, `app/admin/command-palette.tsx`, `app/admin/pipeline-banner.tsx`)**: Replaced the narrow `1180px` top-bar + `220px` persistent `PipelineBanner` with a collapsible `236px`/`60px` left sidebar (persisted in `localStorage`, mobile drawer `<= 900px`), sticky `48px` top utility bar with breadcrumb + `⌘K` Command Palette + live Pipeline status pill opening a `540px` slide-over **Pipeline Command Drawer** with `<PipelineFlow />`, and a fluid `1440px` content canvas.
+  - **All 7 Admin Routes & Live 3D Globe Integration**:
+    - `/admin` (`page.tsx`, `live-globe-mini.tsx`, `overview.module.css`, `ideas-list.tsx`): 2-column Bento Overview pairing a 2×2 KPI grid with a lazy-loaded (`ssr: false`) interactive `<LiveGlobeMini />` Live Global Pulse card (`d3-geo` + `/api/admin/analytics/live`), above a hairline Drops table with demand-score micro-bars and hover actions.
+    - `/admin/pending/*` & `/admin/ideas/[id]/*`: Compact hairline triage queue with expandable dossier drawer & obsidian competitor panel; 2-column Drop Studio (`studio.module.css`) with sticky top action bar + `200px` sticky vertical section rail + `#0B0D14` mono code editors.
+    - `/admin/analytics/*`, `/admin/team/*`, `/admin/oracle/*`, `/admin/login/page.tsx`: Dark-native Hero Globe Theater (`live.module.css` harmonized, light-theme clash removed), re-skinned `stat-card.tsx` & `board-overview.tsx`, slide-over 4-card Run Telemetry Drawer, harmonized 6-agent Crew roster (`TactileSwitch` + `AgentPromptComposer` preserved), hairline Oracle Host telemetry tables, and minimalist Obsidian Login gateway.
+  - **Verification**: `npm run typecheck` (0 errors) and `npm test` (80 test files / 345 tests passing).
 - **Full Automation & Admin Page Performance Optimization (`lib/idea-drops/repository.ts`, `app/admin/page.tsx`, `app/admin/ideas-list.tsx`, `app/admin/analytics/page.tsx`, `app/admin/pipeline-banner.tsx`, `lib/auth/require-admin.ts`, `app/admin/oracle/page.tsx`)**:
   - **Full Automation (`zebi-sg-01`)**: Verified `autopilotEnabled: true`, all 6 agents (`scout`, `triage`, `arbiter`, `architect`, `distributor`, `guardian`) enabled, `pm2-ubuntu.service` enabled, and saved PM2 dump (`pm2 save`). Ran `architect` once to clear the prior error state (`status: "idle"`, `lastError: null`).
   - **Admin Speedups**:

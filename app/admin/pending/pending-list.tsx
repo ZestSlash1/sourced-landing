@@ -3,35 +3,50 @@
 import Link from "next/link";
 import { useState, useMemo } from "react";
 import { AnimatePresence, motion, type Variants } from "framer-motion";
+import { MorphIcon } from "morphicons/react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
+  Pencil,
+  Search,
+  X,
+  Zap,
+} from "lucide";
 import type { IdeaDrop } from "@/types/idea-drop";
 import CompetitiveLandscapePanel from "./competitive-landscape-panel";
 import ReviewActions from "./review-actions";
+import styles from "./pending.module.css";
 
 const listVariants: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.05 } },
+  show: { transition: { staggerChildren: 0.04 } },
 };
 
 const cardVariants: Variants = {
-  hidden: { opacity: 0, y: 12, scale: 0.99 },
-  show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 240, damping: 28 } },
-  exit: { opacity: 0, scale: 0.96, transition: { duration: 0.2 } },
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 260, damping: 28 } },
+  exit: { opacity: 0, scale: 0.98, transition: { duration: 0.16 } },
 };
 
 type FilterCategory = "all" | "crossPlatform" | "singleSource" | "competitor";
 type SortOption = "demandDesc" | "demandAsc" | "evidenceDesc" | "titleAsc";
 
+const TIER_BADGE: Record<IdeaDrop["tier"], string> = {
+  free: "adm-badge adm-badge-neutral",
+  builder: "adm-badge adm-badge-violet",
+  studio: "adm-badge adm-badge-emerald",
+};
+
 export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[] }) {
-  // Local mutable state for fast optimistic triage
   const [ideas, setIdeas] = useState<IdeaDrop[]>(initialIdeas);
   const [filter, setFilter] = useState<FilterCategory>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("demandDesc");
 
-  // Expanded brief inspection state (set of idea IDs)
   const [expandedBriefs, setExpandedBriefs] = useState<Record<string, boolean>>({});
 
-  // Quick edit state per idea
   const [quickEditingId, setQuickEditingId] = useState<string | null>(null);
   const [quickEditData, setQuickEditData] = useState<{
     title: string;
@@ -43,12 +58,10 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
   const [quickEditSaving, setQuickEditSaving] = useState(false);
   const [quickEditError, setQuickEditError] = useState<string | null>(null);
 
-  // Toggle expanded details
   const toggleBriefExpand = (id: string) => {
     setExpandedBriefs((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  // Start inline quick edit
   const startQuickEdit = (idea: IdeaDrop) => {
     setQuickEditingId(idea.id);
     setQuickEditData({
@@ -67,14 +80,16 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
     setQuickEditError(null);
   };
 
-  // Save inline quick edit
   async function saveQuickEdit(ideaId: string) {
     if (!quickEditData) return;
     setQuickEditSaving(true);
     setQuickEditError(null);
 
     const idea = ideas.find((i) => i.id === ideaId);
-    if (!idea) return;
+    if (!idea) {
+      setQuickEditSaving(false);
+      return;
+    }
 
     try {
       const patch = {
@@ -99,7 +114,6 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
         throw new Error(body.error ?? `Save failed (${res.status})`);
       }
 
-      // Optimistically update idea in local state
       setIdeas((prev) =>
         prev.map((i) =>
           i.id === ideaId
@@ -127,15 +141,12 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
     }
   }
 
-  // Handle status change from ReviewActions (remove from pending queue optimistically)
   const handleStatusChange = (ideaId: string) => {
-    // Smoothly remove item from active list after short grace
     setTimeout(() => {
       setIdeas((prev) => prev.filter((i) => i.id !== ideaId));
     }, 1200);
   };
 
-  // Counts for filter pills
   const counts = useMemo(() => {
     let crossPlatform = 0;
     let singleSource = 0;
@@ -151,7 +162,6 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
     return { all: ideas.length, crossPlatform, singleSource, competitor };
   }, [ideas]);
 
-  // Filtered and sorted ideas
   const filteredIdeas = useMemo(() => {
     return ideas
       .filter((idea) => {
@@ -191,19 +201,9 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
   return (
     <div>
       {/* Search & Filter Toolbar */}
-      <div
-        className="admin-card"
-        style={{
-          padding: "16px 20px",
-          marginBottom: 20,
-          display: "flex",
-          flexDirection: "column",
-          gap: 14,
-        }}
-      >
-        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
-          {/* Filter Pills */}
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      <div className={`adm-card-tight ${styles.toolbarCard}`}>
+        <div className={`adm-toolbar ${styles.toolbarRow}`} style={{ marginBottom: 0 }}>
+          <div className="adm-segmented" role="tablist" aria-label="Filter pending candidates">
             {(
               [
                 { id: "all", label: `All (${counts.all})` },
@@ -211,41 +211,25 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                 { id: "singleSource", label: `Single-Source (${counts.singleSource})` },
                 { id: "competitor", label: `Competitor Flagged (${counts.competitor})` },
               ] as const
-            ).map((tab) => {
-              const isActive = filter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilter(tab.id)}
-                  style={{
-                    border: "none",
-                    background: isActive ? "var(--ink)" : "var(--surface)",
-                    color: isActive ? "#fff" : "var(--ink-soft)",
-                    padding: "6px 13px",
-                    borderRadius: "var(--r-chip)",
-                    fontSize: 12.5,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    boxShadow: isActive ? "0 2px 6px rgba(0,0,0,0.15)" : "none",
-                    borderWidth: 1,
-                    borderStyle: "solid",
-                    borderColor: isActive ? "var(--ink)" : "var(--line)",
-                    transition: "all 0.15s ease",
-                  }}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={filter === tab.id}
+                onClick={() => setFilter(tab.id)}
+                className={`adm-segmented-btn ${filter === tab.id ? "is-active" : ""}`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
-          {/* Sort Dropdown */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 12, color: "var(--ink-soft)" }}>Sort:</span>
+          <div className={styles.sortGroup}>
+            <span className={styles.sortLabel}>Sort</span>
             <select
-              className="admin-input"
-              style={{ width: "auto", fontSize: 12.5, padding: "5px 10px" }}
+              className="adm-select"
+              aria-label="Sort pending candidates"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
             >
@@ -257,45 +241,24 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
           </div>
         </div>
 
-        {/* Live Search Input */}
-        <div style={{ position: "relative" }}>
+        <div className={styles.searchWrap}>
+          <span className={styles.searchIcon} aria-hidden="true">
+            <MorphIcon icon={Search} size={14} />
+          </span>
           <input
-            className="admin-input"
-            style={{ paddingLeft: 34, fontSize: 13 }}
+            className={`adm-input ${styles.searchInput}`}
             placeholder="Search pending candidates by title, category, problem thesis, tags, or complaint quotes..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
-          <span
-            style={{
-              position: "absolute",
-              left: 12,
-              top: "50%",
-              transform: "translateY(-50%)",
-              color: "var(--ink-soft)",
-              fontSize: 13,
-              pointerEvents: "none",
-            }}
-          >
-            🔍
-          </span>
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              style={{
-                position: "absolute",
-                right: 12,
-                top: "50%",
-                transform: "translateY(-50%)",
-                background: "transparent",
-                border: "none",
-                color: "var(--ink-soft)",
-                cursor: "pointer",
-                fontSize: 13,
-              }}
+              className={styles.searchClear}
+              aria-label="Clear search"
             >
-              ✕
+              <MorphIcon icon={X} size={13} />
             </button>
           )}
         </div>
@@ -303,8 +266,8 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
 
       {/* Empty Filter State */}
       {filteredIdeas.length === 0 && (
-        <div className="admin-card" style={{ padding: "40px 20px", textAlign: "center" }}>
-          <p style={{ margin: "0 0 10px", fontSize: 14, color: "var(--ink-soft)" }}>
+        <div className="adm-card" style={{ padding: "40px 20px", textAlign: "center" }}>
+          <p className="adm-muted" style={{ margin: "0 0 12px", fontSize: 13.5 }}>
             No pending idea drops match your current filter criteria.
           </p>
           <button
@@ -313,8 +276,7 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
               setFilter("all");
               setSearchQuery("");
             }}
-            className="admin-btn admin-btn-ghost"
-            style={{ fontSize: 12.5 }}
+            className="adm-btn adm-btn-ghost adm-btn-sm"
           >
             Clear Filters
           </button>
@@ -322,7 +284,7 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
       )}
 
       {/* Pending Idea Cards */}
-      <motion.div variants={listVariants} initial="hidden" animate="show">
+      <motion.div variants={listVariants} initial="hidden" animate="show" className={styles.queueStack}>
         <AnimatePresence>
           {filteredIdeas.map((idea) => {
             const platformCount = idea.platformCount ?? new Set(idea.evidence.map((e) => e.platform)).size;
@@ -330,157 +292,94 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
             const isExpanded = Boolean(expandedBriefs[idea.id]);
             const isQuickEditing = quickEditingId === idea.id;
             const hasCompetitor = idea.competitiveLandscape?.verdict === "close_competitor_exists";
+            const demandClamped = Math.min(100, Math.max(0, idea.demandScore || 0));
 
             return (
-              <motion.div
+              <motion.article
                 key={idea.id}
                 variants={cardVariants}
                 exit="exit"
                 layout
-                className="admin-card"
-                style={{
-                  padding: 24,
-                  marginBottom: 18,
-                  borderLeft: crossPlatform
-                    ? "3px solid var(--violet)"
-                    : "1px solid var(--line)",
-                }}
+                className={`adm-card ${styles.triageCard} ${crossPlatform ? styles.triageCardCross : ""}`}
               >
-                {/* Card Header */}
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    gap: 16,
-                    flexWrap: "wrap",
-                    marginBottom: 12,
-                  }}
-                >
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
-                      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>{idea.title}</h2>
-                      <span
-                        className="mono"
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 700,
-                          padding: "2px 8px",
-                          borderRadius: "var(--r-chip)",
-                          background: crossPlatform ? "rgba(124, 58, 237, 0.12)" : "rgba(0,0,0,0.06)",
-                          color: crossPlatform ? "var(--violet-deep)" : "var(--ink-soft)",
-                        }}
-                      >
-                        {crossPlatform ? `⚡ ${platformCount}+ Platforms` : "1 Platform"}
+                {/* Header */}
+                <div className={styles.triageHeader}>
+                  <div className={styles.triageTitleBlock}>
+                    <div className={styles.triageTitleRow}>
+                      <h2 className={styles.triageTitle}>{idea.title}</h2>
+                      <span className={crossPlatform ? "adm-badge adm-badge-violet" : "adm-badge adm-badge-neutral"}>
+                        {crossPlatform && <MorphIcon icon={Zap} size={11} />}
+                        {crossPlatform ? `${platformCount}+ Platforms` : "1 Platform"}
+                      </span>
+                      <span className={TIER_BADGE[idea.tier] ?? "adm-badge adm-badge-neutral"}>
+                        {idea.tier}
                       </span>
                       {hasCompetitor && (
-                        <span
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 600,
-                            padding: "2px 8px",
-                            borderRadius: "var(--r-chip)",
-                            background: "rgba(239, 68, 68, 0.12)",
-                            color: "var(--coral-deep)",
-                          }}
-                        >
-                          ⚠️ Close Competitor
+                        <span className="adm-badge adm-badge-rose">
+                          <MorphIcon icon={AlertTriangle} size={11} />
+                          Close Competitor
                         </span>
                       )}
                     </div>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                        fontSize: 12.5,
-                        color: "var(--ink-soft)",
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      <span>
-                        <strong>{idea.category}</strong>
-                      </span>
-                      <span>·</span>
-                      <span>
-                        Demand: <strong style={{ color: "var(--ink)" }}>{idea.demandScore}/100</strong>
-                        <span
-                          className="admin-demand-bar"
-                          style={{ width: 45, height: 5, verticalAlign: "middle", marginLeft: 4 }}
-                        >
-                          <span
-                            className="admin-demand-fill"
-                            style={{ width: `${Math.min(100, Math.max(0, idea.demandScore))}%` }}
-                          />
+                    <div className={styles.triageMeta}>
+                      <span>{idea.category}</span>
+                      <span className={styles.metaSep}>·</span>
+                      <span className={styles.demandInline}>
+                        <span>Demand</span>
+                        <span className={styles.demandValue}>{idea.demandScore}/100</span>
+                        <span className={styles.demandTrack} aria-hidden="true">
+                          <span className={styles.demandFill} style={{ width: `${demandClamped}%` }} />
                         </span>
                       </span>
-                      <span>·</span>
-                      <span
-                        style={{
-                          textTransform: "uppercase",
-                          fontSize: 10.5,
-                          fontWeight: 700,
-                          padding: "1px 6px",
-                          borderRadius: "var(--r-chip)",
-                          background: "rgba(0,0,0,0.06)",
-                        }}
-                      >
-                        {idea.tier}
-                      </span>
+                      <span className={styles.metaSep}>·</span>
+                      <span>{idea.evidence?.length || 0} signals</span>
                       {idea.tags && idea.tags.length > 0 && (
                         <>
-                          <span>·</span>
-                          <span>tags: {idea.tags.join(", ")}</span>
+                          <span className={styles.metaSep}>·</span>
+                          <span>{idea.tags.slice(0, 4).join(", ")}{idea.tags.length > 4 ? ` +${idea.tags.length - 4}` : ""}</span>
                         </>
                       )}
                     </div>
                   </div>
 
-                  {/* Top Action Buttons: Quick Edit & Full Studio Link */}
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  {/* Top Action Buttons */}
+                  <div className={styles.triageTopActions}>
                     <button
                       type="button"
                       onClick={() => (isQuickEditing ? cancelQuickEdit() : startQuickEdit(idea))}
-                      className="admin-btn admin-btn-ghost"
-                      style={{ fontSize: 12, padding: "5px 12px" }}
+                      className="adm-btn adm-btn-ghost adm-btn-sm"
                     >
+                      <MorphIcon icon={Pencil} size={12} />
                       {isQuickEditing ? "Cancel Edit" : "Quick Edit"}
                     </button>
-                    <Link
-                      href={`/admin/ideas/${idea.id}`}
-                      className="admin-btn-edit"
-                      style={{ fontSize: 12, padding: "5px 12px" }}
-                    >
-                      Drop Studio ↗
+                    <Link href={`/admin/ideas/${idea.id}`} className="adm-btn adm-btn-sm">
+                      Drop Studio
+                      <MorphIcon icon={ArrowUpRight} size={12} />
                     </Link>
                   </div>
                 </div>
 
-                {/* ─── INLINE QUICK-EDIT FORM ─────────────────────────────────── */}
+                {/* Inline Quick-Edit Form */}
                 <AnimatePresence>
                   {isQuickEditing && quickEditData && (
                     <motion.div
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
-                      style={{
-                        padding: 16,
-                        marginBottom: 16,
-                        background: "var(--bg)",
-                        borderRadius: "var(--r-md)",
-                        border: "1px solid var(--violet)",
-                      }}
+                      className={styles.quickEditBox}
                     >
-                      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10, color: "var(--violet-deep)" }}>
-                        ✏️ Inline Quick Edit
+                      <div className={styles.quickEditTitle}>
+                        <MorphIcon icon={Pencil} size={12} />
+                        Inline Quick Edit
                       </div>
 
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 10 }}>
+                      <div className={styles.quickEditGrid}>
                         <div>
-                          <label className="admin-label">Title</label>
+                          <label className={styles.fieldLabel}>Title</label>
                           <input
-                            className="admin-input"
+                            className="adm-input"
+                            style={{ width: "100%" }}
                             value={quickEditData.title}
                             onChange={(e) =>
                               setQuickEditData((prev) => (prev ? { ...prev, title: e.target.value } : null))
@@ -488,9 +387,10 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                           />
                         </div>
                         <div>
-                          <label className="admin-label">Category</label>
+                          <label className={styles.fieldLabel}>Category</label>
                           <input
-                            className="admin-input"
+                            className="adm-input"
+                            style={{ width: "100%" }}
                             value={quickEditData.category}
                             onChange={(e) =>
                               setQuickEditData((prev) => (prev ? { ...prev, category: e.target.value } : null))
@@ -499,11 +399,12 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                         </div>
                       </div>
 
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 10 }}>
+                      <div className={styles.quickEditGrid}>
                         <div>
-                          <label className="admin-label">Tier</label>
+                          <label className={styles.fieldLabel}>Tier</label>
                           <select
-                            className="admin-input"
+                            className="adm-select"
+                            style={{ width: "100%" }}
                             value={quickEditData.tier}
                             onChange={(e) =>
                               setQuickEditData((prev) =>
@@ -517,12 +418,13 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                           </select>
                         </div>
                         <div>
-                          <label className="admin-label">Demand Score (0–100)</label>
+                          <label className={styles.fieldLabel}>Demand Score (0–100)</label>
                           <input
                             type="number"
                             min={0}
                             max={100}
-                            className="admin-input"
+                            className="adm-input adm-mono"
+                            style={{ width: "100%" }}
                             value={quickEditData.demandScore}
                             onChange={(e) =>
                               setQuickEditData((prev) =>
@@ -533,11 +435,11 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                         </div>
                       </div>
 
-                      <div style={{ marginBottom: 12 }}>
-                        <label className="admin-label">Problem Summary</label>
+                      <div>
+                        <label className={styles.fieldLabel}>Problem Summary</label>
                         <textarea
-                          className="admin-input"
-                          style={{ minHeight: 60, fontSize: 12.5 }}
+                          className="adm-textarea"
+                          style={{ minHeight: 68 }}
                           value={quickEditData.problemSummary}
                           onChange={(e) =>
                             setQuickEditData((prev) =>
@@ -548,7 +450,7 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                       </div>
 
                       {quickEditError && (
-                        <p style={{ color: "var(--coral-deep)", fontSize: 12, margin: "0 0 10px" }}>
+                        <p style={{ color: "var(--adm-rose)", fontSize: 12, margin: 0 }}>
                           {quickEditError}
                         </p>
                       )}
@@ -558,8 +460,7 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                           type="button"
                           disabled={quickEditSaving}
                           onClick={() => saveQuickEdit(idea.id)}
-                          className="admin-btn admin-btn-primary"
-                          style={{ fontSize: 12, padding: "6px 16px" }}
+                          className="adm-btn adm-btn-primary adm-btn-sm"
                         >
                           {quickEditSaving ? "Saving..." : "Save Quick Edit"}
                         </button>
@@ -567,8 +468,7 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                           type="button"
                           disabled={quickEditSaving}
                           onClick={cancelQuickEdit}
-                          className="admin-btn admin-btn-ghost"
-                          style={{ fontSize: 12 }}
+                          className="adm-btn adm-btn-ghost adm-btn-sm"
                         >
                           Cancel
                         </button>
@@ -579,132 +479,81 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
 
                 {/* Problem Summary Thesis */}
                 {!isQuickEditing && (
-                  <p style={{ fontSize: 14, margin: "0 0 14px", lineHeight: 1.5, color: "var(--ink)" }}>
+                  <p className={styles.problemThesis}>
                     {idea.problem?.summary || "No problem summary recorded."}
                   </p>
                 )}
 
-                {/* Evidence Quotes Preview & Toggle */}
-                <div style={{ marginBottom: 16 }}>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      marginBottom: 8,
-                    }}
-                  >
-                    <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-soft)" }}>
-                      Originating Complaints ({idea.evidence?.length || 0} signals across {platformCount} platforms):
+                {/* Evidence Quotes Preview & Dossier Toggle */}
+                <div className={styles.signalsSection}>
+                  <div className={styles.signalsHeader}>
+                    <span className={styles.signalsLabel}>
+                      Originating Complaints · {idea.evidence?.length || 0} signals across {platformCount} platforms
                     </span>
 
                     <button
                       type="button"
                       onClick={() => toggleBriefExpand(idea.id)}
-                      style={{
-                        background: "transparent",
-                        border: "none",
-                        color: "var(--violet-deep)",
-                        fontSize: 12,
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 4,
-                      }}
+                      className={styles.expandBtn}
                     >
-                      {isExpanded ? "Collapse brief preview ▴" : "Expand full quotes & brief preview ▾"}
+                      {isExpanded ? "Collapse brief preview" : "Expand full quotes & brief preview"}
+                      <MorphIcon icon={isExpanded ? ChevronUp : ChevronDown} size={13} />
                     </button>
                   </div>
 
-                  {/* Evidence List */}
-                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.5 }}>
+                  <ul className={styles.evidenceList}>
                     {(idea.evidence || []).map((e, idx) => (
-                      <li key={`${e.url}-${idx}`} style={{ marginBottom: 6 }}>
+                      <li key={`${e.url}-${idx}`} className={styles.evidenceItem}>
                         <a
                           href={e.url}
                           target="_blank"
                           rel="noreferrer"
-                          style={{ fontWeight: 600, color: "var(--violet-deep)", textDecoration: "underline" }}
+                          className={styles.evidenceSource}
                         >
                           {e.platform}
                           {e.subforum ? `/${e.subforum}` : ""}
                         </a>
-                        {" — "}
-                        {isExpanded ? e.quote : `${e.quote.slice(0, 140)}${e.quote.length > 140 ? "..." : ""}`}
+                        <span>
+                          {isExpanded ? e.quote : `${e.quote.slice(0, 140)}${e.quote.length > 140 ? "..." : ""}`}
+                        </span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                {/* ─── EXPANDED BUILD BRIEF INSPECTION CONSOLE ─────────────────── */}
+                {/* Expanded Build Brief Inspection Dossier */}
                 <AnimatePresence>
                   {isExpanded && (
                     <motion.div
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
-                      style={{
-                        padding: 16,
-                        marginBottom: 16,
-                        background: "var(--bg)",
-                        borderRadius: "var(--r-md)",
-                        border: "1px solid var(--line)",
-                      }}
+                      className={styles.dossier}
                     >
-                      <div
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 700,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.04em",
-                          color: "var(--ink-soft)",
-                          marginBottom: 12,
-                          fontFamily: "'JetBrains Mono', monospace",
-                        }}
-                      >
+                      <div className={styles.dossierTitle}>
                         Deep-Dive Specification &amp; Build Brief Preview
                       </div>
 
-                      {/* Who Feels It & Why Now */}
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 14 }}>
+                      <div className={styles.dossierGrid2}>
                         <div>
-                          <strong style={{ fontSize: 12, color: "var(--ink-soft)" }}>Target User:</strong>
-                          <p style={{ margin: "3px 0 0", fontSize: 13 }}>
+                          <div className={styles.dossierSubhead}>Target User</div>
+                          <p className={styles.dossierText}>
                             {idea.problem?.whoFeelsIt || "Not specified"}
                           </p>
                         </div>
                         <div>
-                          <strong style={{ fontSize: 12, color: "var(--ink-soft)" }}>Why Now Catalyst:</strong>
-                          <p style={{ margin: "3px 0 0", fontSize: 13 }}>{idea.whyNow || "Not specified"}</p>
+                          <div className={styles.dossierSubhead}>Why Now Catalyst</div>
+                          <p className={styles.dossierText}>{idea.whyNow || "Not specified"}</p>
                         </div>
                       </div>
 
-                      {/* Core Loop steps */}
                       {idea.buildBrief?.coreLoop && idea.buildBrief.coreLoop.length > 0 && (
-                        <div style={{ marginBottom: 12 }}>
-                          <strong style={{ fontSize: 12, color: "var(--ink-soft)" }}>Core Loop Steps:</strong>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 4 }}>
+                        <div className={styles.dossierSection}>
+                          <div className={styles.dossierSubhead}>Core Loop Steps</div>
+                          <div className={styles.coreLoopList}>
                             {idea.buildBrief.coreLoop.map((step, sIdx) => (
-                              <div key={sIdx} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
-                                <span
-                                  className="mono"
-                                  style={{
-                                    width: 18,
-                                    height: 18,
-                                    borderRadius: "50%",
-                                    background: "var(--violet)",
-                                    color: "#fff",
-                                    fontSize: 10,
-                                    fontWeight: 700,
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    flexShrink: 0,
-                                  }}
-                                >
-                                  {sIdx + 1}
-                                </span>
+                              <div key={sIdx} className={styles.coreLoopStep}>
+                                <span className={styles.coreLoopNum}>{sIdx + 1}</span>
                                 <span>{step}</span>
                               </div>
                             ))}
@@ -712,19 +561,18 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                         </div>
                       )}
 
-                      {/* MVP Scope & Explicitly Cut */}
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 12 }}>
+                      <div className={`${styles.dossierSection} ${styles.dossierGrid2}`}>
                         <div>
-                          <strong style={{ fontSize: 12, color: "#047857" }}>✓ MVP Scope:</strong>
-                          <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 12 }}>
+                          <span className="adm-badge adm-badge-emerald">MVP Scope</span>
+                          <ul className={styles.scopeList}>
                             {(idea.buildBrief?.mvpScope || []).map((item, mIdx) => (
                               <li key={mIdx}>{item}</li>
                             ))}
                           </ul>
                         </div>
                         <div>
-                          <strong style={{ fontSize: 12, color: "var(--coral-deep)" }}>✕ Explicitly Cut:</strong>
-                          <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 12 }}>
+                          <span className="adm-badge adm-badge-rose">Explicitly Cut</span>
+                          <ul className={styles.scopeList}>
                             {(idea.buildBrief?.explicitlyCut || []).map((item, cIdx) => (
                               <li key={cIdx}>{item}</li>
                             ))}
@@ -732,24 +580,12 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                         </div>
                       </div>
 
-                      {/* Matched APIs */}
                       {idea.matchedApis && idea.matchedApis.length > 0 && (
-                        <div style={{ marginTop: 8 }}>
-                          <strong style={{ fontSize: 12, color: "var(--ink-soft)" }}>Matched APIs:</strong>
-                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                        <div className={styles.dossierSection}>
+                          <div className={styles.dossierSubhead}>Matched APIs</div>
+                          <div className={styles.apiChips}>
                             {idea.matchedApis.map((api, aIdx) => (
-                              <span
-                                key={aIdx}
-                                className="mono"
-                                style={{
-                                  fontSize: 11,
-                                  padding: "3px 8px",
-                                  borderRadius: "var(--r-chip)",
-                                  background: "rgba(124, 58, 237, 0.08)",
-                                  color: "var(--violet-deep)",
-                                  border: "1px solid rgba(124, 58, 237, 0.2)",
-                                }}
-                              >
+                              <span key={aIdx} className="adm-badge adm-badge-violet">
                                 {api.name} ({api.freeTierLimit})
                               </span>
                             ))}
@@ -760,16 +596,16 @@ export default function PendingList({ ideas: initialIdeas }: { ideas: IdeaDrop[]
                   )}
                 </AnimatePresence>
 
-                {/* Competitive Landscape Check */}
-                <CompetitiveLandscapePanel ideaId={idea.id} landscape={idea.competitiveLandscape} />
-
-                {/* Review & Triage Actions */}
-                <ReviewActions
-                  ideaId={idea.id}
-                  hasCloseCompetitor={hasCompetitor}
-                  onStatusChange={() => handleStatusChange(idea.id)}
-                />
-              </motion.div>
+                {/* Competitive Landscape + Review Actions */}
+                <div className={styles.triageFooter}>
+                  <CompetitiveLandscapePanel ideaId={idea.id} landscape={idea.competitiveLandscape} />
+                  <ReviewActions
+                    ideaId={idea.id}
+                    hasCloseCompetitor={hasCompetitor}
+                    onStatusChange={() => handleStatusChange(idea.id)}
+                  />
+                </div>
+              </motion.article>
             );
           })}
         </AnimatePresence>

@@ -1,241 +1,337 @@
 "use client";
 
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { MorphIcon } from "morphicons/react";
-import { Sparkles } from "lucide";
-import { motion } from "framer-motion";
+import { MorphIcon, type IconInput } from "morphicons/react";
+import {
+  ArrowUpRight,
+  BarChart3,
+  Bot,
+  Inbox,
+  Layers,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Server,
+  Sparkles,
+} from "lucide";
+import "./admin-v2.css";
 import SignOutButton from "./sign-out-button";
-import PipelineBanner from "./pipeline-banner";
+import CommandPalette from "./command-palette";
+import {
+  PipelineCommandDrawer,
+  PipelineProvider,
+  PipelineStatusTrigger,
+} from "./pipeline-banner";
 
-const TABS = [
-  { href: "/admin", label: "Ideas" },
-  { href: "/admin/pending", label: "Pending" },
-  { href: "/admin/team", label: "Team" },
-  { href: "/admin/oracle", label: "Oracle" },
-  { href: "/admin/analytics", label: "Analytics" },
-] as const;
+export type AdminNavHref =
+  | "/admin"
+  | "/admin/pending"
+  | "/admin/analytics"
+  | "/admin/team"
+  | "/admin/oracle";
+
+interface NavItem {
+  href: AdminNavHref;
+  label: string;
+  icon: IconInput;
+  liveDot?: boolean;
+}
+
+const NAV_GROUPS: ReadonlyArray<{ group: string; items: ReadonlyArray<NavItem> }> = [
+  {
+    group: "WORKSPACE",
+    items: [
+      { href: "/admin", label: "Drops", icon: Layers },
+      { href: "/admin/pending", label: "Pending", icon: Inbox },
+    ],
+  },
+  {
+    group: "INTELLIGENCE",
+    items: [
+      { href: "/admin/analytics", label: "Analytics", icon: BarChart3, liveDot: true },
+      { href: "/admin/team", label: "Agent Crew", icon: Bot },
+    ],
+  },
+  {
+    group: "INFRASTRUCTURE",
+    items: [{ href: "/admin/oracle", label: "Oracle Host", icon: Server }],
+  },
+];
+
+const ROUTE_LABELS: Record<AdminNavHref, string> = {
+  "/admin": "Drops",
+  "/admin/pending": "Pending",
+  "/admin/analytics": "Analytics",
+  "/admin/team": "Agent Crew",
+  "/admin/oracle": "Oracle Host",
+};
+
+const SIDEBAR_STORAGE_KEY = "sourced.admin.sidebar.collapsed";
+
+export interface AdminShellProps {
+  active: AdminNavHref;
+  children: ReactNode;
+  pendingCount?: number;
+  pageTitle?: string;
+  actions?: ReactNode;
+}
 
 /**
- * Shared chrome for every signed-in /admin page:
- * Sleek Dark Obsidian command header with operations badge, layoutId animated navigation
- * pill, quick links to live feed/landing, and integrated pipeline banner.
+ * Shared workspace chrome for every signed-in /admin route:
+ * Obsidian Precision collapsible rail, 48px utility topbar, ⌘K command palette,
+ * and slide-over Ingest Pipeline Command Drawer.
  */
 export default function AdminShell({
   active,
   children,
-}: {
-  active: (typeof TABS)[number]["href"];
-  children: React.ReactNode;
-}) {
+  pendingCount,
+  pageTitle,
+  actions,
+}: AdminShellProps) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [cmdkOpen, setCmdkOpen] = useState(false);
+  const [pipelineOpen, setPipelineOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (saved === "1") setCollapsed(true);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const toggleSidebar = useCallback(() => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // Ignore storage access errors
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (mobileOpen && e.key === "Escape") {
+        setMobileOpen(false);
+        return;
+      }
+
+      if (e.key === "[" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        e.preventDefault();
+        toggleSidebar();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen, toggleSidebar]);
+
+  const breadcrumbLabel = pageTitle ?? ROUTE_LABELS[active] ?? "Console";
+
   return (
-    <div className="admin-shell" style={{ background: "var(--bg)", minHeight: "100vh" }}>
-      <header
-        className="admin-topband"
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 40,
-          backdropFilter: "blur(16px)",
-          WebkitBackdropFilter: "blur(16px)",
-          background: "linear-gradient(180deg, rgba(16, 18, 26, 0.92) 0%, rgba(8, 9, 14, 0.96) 100%)",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-          boxShadow: "0 4px 20px rgba(0, 0, 0, 0.45)",
-        }}
-      >
-        <div
-          className="admin-topband-inner"
-          style={{
-            maxWidth: 1180,
-            margin: "0 auto",
-            padding: "12px 24px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-            flexWrap: "wrap",
-          }}
+    <PipelineProvider>
+      <div className="adm-root adm-workspace">
+        {mobileOpen && (
+          <div
+            className="adm-sidebar-backdrop"
+            role="presentation"
+            onClick={() => setMobileOpen(false)}
+          />
+        )}
+
+        <aside
+          className={`adm-sidebar ${collapsed ? "is-collapsed" : ""} ${
+            mobileOpen ? "is-mobile-open" : ""
+          }`}
+          aria-label="Admin navigation"
         >
-          {/* Brand mark & Operations Console badge */}
-          <motion.div
-            className="admin-brand"
-            initial={{ opacity: 0, x: -8 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ type: "spring", stiffness: 240, damping: 28 }}
-            style={{ display: "flex", alignItems: "center", gap: 12 }}
-          >
+          {/* Sidebar Header */}
+          <div className="adm-sidebar-head">
             <Link
               href="/admin"
-              style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none", color: "inherit" }}
+              className="adm-brand"
+              onClick={() => setMobileOpen(false)}
             >
-              <div
-                className="admin-brand-mark"
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: "var(--r-sm)",
-                  background: "linear-gradient(135deg, rgba(124, 58, 237, 0.25) 0%, rgba(16, 18, 26, 0.9) 100%)",
-                  border: "1px solid rgba(124, 58, 237, 0.45)",
-                  color: "var(--lime)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  boxShadow: "0 0 16px rgba(124, 58, 237, 0.25)",
-                }}
-              >
-                <MorphIcon icon={Sparkles} size={16} />
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <span className="display admin-brand-name" style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em" }}>
-                  Sourced <span style={{ color: "var(--violet-deep)" }}>Admin</span>
-                </span>
-                <span
-                  className="mono"
-                  style={{
-                    fontSize: 9.5,
-                    letterSpacing: "0.08em",
-                    padding: "2px 7px",
-                    borderRadius: 4,
-                    background: "rgba(124, 58, 237, 0.12)",
-                    border: "1px solid rgba(124, 58, 237, 0.3)",
-                    color: "var(--violet-deep)",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  OPERATIONS CONSOLE
-                </span>
-              </div>
+              <span className="adm-brand-mark">
+                <MorphIcon icon={Sparkles} size={14} strokeWidth={2} />
+              </span>
+              <span className="adm-brand-text">SOURCED</span>
+              <span className="adm-brand-pill">OPS</span>
             </Link>
-          </motion.div>
 
-          {/* Navigation tabs & quick links */}
-          <div className="admin-right" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <nav
-              className="admin-nav"
-              aria-label="Admin sections"
-              style={{
-                position: "relative",
-                display: "flex",
-                background: "rgba(22, 24, 36, 0.8)",
-                border: "1px solid rgba(255, 255, 255, 0.08)",
-                borderRadius: "var(--r-chip)",
-                padding: "3px",
-                gap: 2,
-                boxShadow: "inset 0 1px 2px rgba(0,0,0,0.5)",
-              }}
+            <button
+              type="button"
+              className="adm-collapse-btn"
+              onClick={toggleSidebar}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={collapsed ? "Expand sidebar [" : "Collapse sidebar ["}
             >
-              {TABS.map((tab) => {
-                const isActive = tab.href === active;
-                return (
-                  <Link
-                    key={tab.href}
-                    href={tab.href}
-                    className={`admin-tab ${isActive ? "is-active" : ""}`}
-                    style={{
-                      position: "relative",
-                      padding: "6px 14px",
-                      borderRadius: "var(--r-chip)",
-                      fontSize: 13,
-                      fontWeight: 600,
-                      textDecoration: "none",
-                      color: isActive ? "#ffffff" : "var(--ink-soft)",
-                      whiteSpace: "nowrap",
-                      zIndex: 1,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                      transition: "color 0.2s ease",
-                    }}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="admin-active-tab"
-                        className="admin-tab-pill"
-                        style={{
-                          position: "absolute",
-                          inset: 0,
-                          background: "linear-gradient(135deg, var(--violet) 0%, #6D28D9 100%)",
-                          borderRadius: "var(--r-chip)",
-                          boxShadow: "0 2px 10px rgba(124, 58, 237, 0.4)",
-                          zIndex: -1,
-                        }}
-                        transition={{ type: "spring", stiffness: 300, damping: 28 }}
-                      />
-                    )}
-                    <span style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
-                      {tab.href === "/admin/analytics" && <span className="admin-live-dot" />}
-                      {tab.label}
-                    </span>
-                  </Link>
-                );
-              })}
-            </nav>
+              <MorphIcon
+                icon={collapsed ? PanelLeftOpen : PanelLeftClose}
+                size={15}
+                strokeWidth={1.85}
+              />
+            </button>
+          </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {/* Grouped Navigation */}
+          <nav className="adm-nav-scroll" aria-label="Workspace sections">
+            {NAV_GROUPS.map((section) => (
+              <div key={section.group} className="adm-nav-group">
+                <div className="adm-nav-group-label">{section.group}</div>
+                {section.items.map((item) => {
+                  const isActive = item.href === active;
+                  const showPendingBadge =
+                    item.href === "/admin/pending" &&
+                    typeof pendingCount === "number" &&
+                    pendingCount > 0;
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`adm-nav-item ${isActive ? "is-active" : ""}`}
+                      title={collapsed ? item.label : undefined}
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      <span className="adm-nav-icon">
+                        <MorphIcon icon={item.icon} size={16} strokeWidth={1.85} />
+                      </span>
+                      <span className="adm-nav-label">{item.label}</span>
+
+                      {showPendingBadge && (
+                        <span className="adm-nav-trailing">
+                          <span className="adm-badge adm-badge-amber">{pendingCount}</span>
+                        </span>
+                      )}
+
+                      {item.liveDot && (
+                        <span className="adm-nav-trailing">
+                          <span
+                            className="adm-dot adm-dot-emerald is-pulsing"
+                            aria-label="Live telemetry"
+                          />
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+
+          {/* Sidebar Footer */}
+          <div className="adm-sidebar-footer">
+            <PipelineStatusTrigger
+              variant="sidebar"
+              collapsed={collapsed}
+              onClick={() => {
+                setMobileOpen(false);
+                setPipelineOpen(true);
+              }}
+            />
+
+            <div className="adm-sidebar-links">
               <Link
                 href="/feed"
                 target="_blank"
                 rel="noreferrer"
-                className="admin-view-site"
+                className="adm-sidebar-ext"
                 title="Open live subscriber feed"
-                style={{
-                  fontSize: 12,
-                  fontFamily: "var(--font-jetbrains-mono), monospace",
-                  fontWeight: 600,
-                  color: "var(--ink-soft)",
-                  textDecoration: "none",
-                  padding: "5px 11px",
-                  borderRadius: "var(--r-chip)",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  background: "rgba(22, 24, 36, 0.6)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 4,
-                  transition: "all 0.18s ease",
-                }}
               >
-                Live Feed ↗
+                <span className="adm-sidebar-ext-label">Live Feed</span>
+                <MorphIcon icon={ArrowUpRight} size={13} style={{ color: "var(--adm-text-3)" }} />
               </Link>
               <Link
                 href="/"
                 target="_blank"
                 rel="noreferrer"
-                className="admin-view-site"
+                className="adm-sidebar-ext"
                 title="Open public landing page"
-                style={{
-                  fontSize: 12,
-                  fontFamily: "var(--font-jetbrains-mono), monospace",
-                  fontWeight: 600,
-                  color: "var(--ink-soft)",
-                  textDecoration: "none",
-                  padding: "5px 11px",
-                  borderRadius: "var(--r-chip)",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  background: "rgba(22, 24, 36, 0.6)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 4,
-                  transition: "all 0.18s ease",
-                }}
               >
-                Landing ↗
+                <span className="adm-sidebar-ext-label">Landing</span>
+                <MorphIcon icon={ArrowUpRight} size={13} style={{ color: "var(--adm-text-3)" }} />
               </Link>
-              <SignOutButton />
             </div>
-          </div>
-        </div>
-      </header>
 
-      <motion.div
-        className="admin-main"
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: "spring", stiffness: 220, damping: 28, delay: 0.05 }}
-        style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 24px 64px" }}
-      >
-        <PipelineBanner />
-        {children}
-      </motion.div>
-    </div>
+            <SignOutButton />
+          </div>
+        </aside>
+
+        {/* Main Column */}
+        <div className="adm-main-col">
+          <header className="adm-topbar">
+            <div className="adm-topbar-left">
+              <button
+                type="button"
+                className="adm-mobile-menu-btn"
+                aria-label="Open navigation menu"
+                aria-expanded={mobileOpen}
+                onClick={() => setMobileOpen(true)}
+              >
+                <MorphIcon icon={Menu} size={16} />
+              </button>
+
+              <nav className="adm-breadcrumb" aria-label="Breadcrumb">
+                <Link href="/admin" className="adm-breadcrumb-root">
+                  Admin
+                </Link>
+                <span className="adm-breadcrumb-sep">/</span>
+                <span className="adm-breadcrumb-current">{breadcrumbLabel}</span>
+              </nav>
+            </div>
+
+            <div className="adm-topbar-right">
+              <button
+                type="button"
+                className="adm-cmdk-trigger"
+                onClick={() => setCmdkOpen(true)}
+                aria-label="Open command palette"
+              >
+                <MorphIcon icon={Search} size={13} style={{ color: "var(--adm-text-3)" }} />
+                <span className="adm-cmdk-trigger-label">Command…</span>
+                <kbd className="adm-kbd">⌘K</kbd>
+              </button>
+
+              <PipelineStatusTrigger
+                variant="topbar"
+                onClick={() => setPipelineOpen(true)}
+              />
+
+              {actions}
+            </div>
+          </header>
+
+          <main className="adm-content">{children}</main>
+        </div>
+
+        <CommandPalette
+          open={cmdkOpen}
+          onOpen={() => setCmdkOpen(true)}
+          onClose={() => setCmdkOpen(false)}
+          onOpenPipeline={() => setPipelineOpen(true)}
+          onToggleSidebar={toggleSidebar}
+        />
+
+        <PipelineCommandDrawer open={pipelineOpen} onOpenChange={setPipelineOpen} />
+      </div>
+    </PipelineProvider>
   );
 }

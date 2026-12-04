@@ -2,14 +2,24 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { MorphIcon } from "morphicons/react";
+import { Activity, ChevronRight, Play, RefreshCw, Square, X } from "lucide";
 import { POLLER_LIST } from "@/lib/ingest/poller-ids";
 
 const PipelineFlow = dynamic(() => import("./pipeline-flow"), { ssr: false });
 
 type StepState = "idle" | "running" | "done" | "error";
 
-interface Step {
+export interface Step {
   state: StepState;
   detail?: string;
   inserted?: number;
@@ -23,6 +33,28 @@ interface DraftJob {
   error: string | null;
   createdAt: string;
   startedAt: string | null;
+}
+
+export interface CrewStatus {
+  workerOnline: boolean;
+  activeAgent: string | null;
+}
+
+export interface PipelineContextValue {
+  steps: Record<string, Step>;
+  busy: boolean;
+  activeJobId: string | null;
+  crewStatus: CrewStatus | null;
+  isRunning: boolean;
+  hasError: boolean;
+  pollAll: Step | undefined;
+  draft: Step | undefined;
+  runPoll: (id: string) => Promise<boolean>;
+  runPollAll: () => Promise<void>;
+  runDraft: () => Promise<boolean>;
+  runFullPipeline: () => Promise<void>;
+  cancelActiveJob: () => Promise<void>;
+  guard: (fn: () => Promise<unknown>) => Promise<void>;
 }
 
 const POLL_ALL = "poll-all";
@@ -80,72 +112,60 @@ function summarizeDraft(r: Record<string, unknown>): string {
   return `${r.drafted} drafted · ${r.clustersPassingBar} clusters passed${errors ? ` · ${errors} errors` : ""}`;
 }
 
-/**
- * Pipeline control banner shown at the top of every admin page. Each button
- * calls POST /api/admin/pipeline/run one stage at a time; "Run full pipeline"
- * chains poll-all -> draft from the browser so no single request has to
- * outlive the function timeout. On Vercel the draft stage comes back queued
- * for the falcon worker, and the banner polls the job until it finishes.
- *
- * Vertical clutter is solved by collapsing the ~220px flow visualizer into a
- * sleek Command Bar when idle, while keeping it 1-click accessible and auto-opening
- * whenever the pipeline is active.
- */
-export default function PipelineBanner() {
+const PipelineContext = createContext<PipelineContextValue | null>(null);
+
+function usePipelineController(): PipelineContextValue {
   const [steps, setSteps] = useState<Record<string, Step>>({});
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [showFlow, setShowFlow] = useState(false);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
-  const [crewStatus, setCrewStatus] = useState<{ workerOnline: boolean; activeAgent: string | null } | null>(null);
+  const [crewStatus, setCrewStatus] = useState<CrewStatus | null>(null);
   const unmounted = useRef(false);
+  const busyRef = useRef(false);
 
-  const set = (key: string, step: Step) => setSteps((prev) => ({ ...prev, [key]: step }));
-
-  /** Automatically open the flow visualizer when the pipeline becomes active */
-  useEffect(() => {
-    if (busy) {
-      setShowFlow(true);
-    }
-  }, [busy]);
+  const set = useCallback((key: string, step: Step) => {
+    setSteps((prev) => ({ ...prev, [key]: step }));
+  }, []);
 
   /** Polls a queued/running draft job until it settles. Resolves true on success. */
-  async function followJob(initial: DraftJob): Promise<boolean> {
-    let job: DraftJob | null = initial;
-    let failedPolls = 0;
-    try {
-      while (job && (job.status === "queued" || job.status === "running")) {
-        setActiveJobId(job.id);
-        set(DRAFT, { state: "running", detail: describeActiveJob(job) });
-        await sleep(JOB_POLL_MS);
-        if (unmounted.current) return false;
-        try {
-          job = await fetchJob(job.id);
-          failedPolls = 0;
-        } catch (err) {
-          // A flaky poll shouldn't abandon a job that's still running on falcon.
-          if (++failedPolls >= 3) {
-            set(DRAFT, { state: "error", detail: `lost track of job: ${err instanceof Error ? err.message : err}` });
-            return false;
+  const followJob = useCallback(
+    async (initial: DraftJob): Promise<boolean> => {
+      let job: DraftJob | null = initial;
+      let failedPolls = 0;
+      try {
+        while (job && (job.status === "queued" || job.status === "running")) {
+          setActiveJobId(job.id);
+          set(DRAFT, { state: "running", detail: describeActiveJob(job) });
+          await sleep(JOB_POLL_MS);
+          if (unmounted.current) return false;
+          try {
+            job = await fetchJob(job.id);
+            failedPolls = 0;
+          } catch (err) {
+            // A flaky poll shouldn't abandon a job that's still running on falcon.
+            if (++failedPolls >= 3) {
+              set(DRAFT, { state: "error", detail: `lost track of job: ${err instanceof Error ? err.message : err}` });
+              return false;
+            }
           }
         }
+        if (!job) {
+          set(DRAFT, { state: "error", detail: "job disappeared" });
+          return false;
+        }
+        if (job.status === "error") {
+          set(DRAFT, { state: "error", detail: job.error ?? "failed on falcon" });
+          return false;
+        }
+        set(DRAFT, { state: "done", detail: job.result ? summarizeDraft(job.result) : "done" });
+        return true;
+      } finally {
+        if (!unmounted.current) setActiveJobId(null);
       }
-      if (!job) {
-        set(DRAFT, { state: "error", detail: "job disappeared" });
-        return false;
-      }
-      if (job.status === "error") {
-        set(DRAFT, { state: "error", detail: job.error ?? "failed on falcon" });
-        return false;
-      }
-      set(DRAFT, { state: "done", detail: job.result ? summarizeDraft(job.result) : "done" });
-      return true;
-    } finally {
-      if (!unmounted.current) setActiveJobId(null);
-    }
-  }
+    },
+    [set],
+  );
 
-  async function cancelActiveJob(): Promise<void> {
+  const cancelActiveJob = useCallback(async (): Promise<void> => {
     if (!activeJobId) return;
     const jobId = activeJobId;
     setActiveJobId(null);
@@ -155,9 +175,12 @@ export default function PipelineBanner() {
     } catch (err) {
       set(DRAFT, { state: "error", detail: err instanceof Error ? err.message : String(err) });
     } finally {
-      if (!unmounted.current) setBusy(false);
+      if (!unmounted.current) {
+        busyRef.current = false;
+        setBusy(false);
+      }
     }
-  }
+  }, [activeJobId, set]);
 
   useEffect(() => {
     unmounted.current = false;
@@ -165,12 +188,15 @@ export default function PipelineBanner() {
     fetchJob("latest")
       .then(async (job) => {
         if (unmounted.current || !job || (job.status !== "queued" && job.status !== "running")) return;
-        setShowFlow(true);
+        busyRef.current = true;
         setBusy(true);
         try {
           await followJob(job);
         } finally {
-          if (!unmounted.current) setBusy(false);
+          if (!unmounted.current) {
+            busyRef.current = false;
+            setBusy(false);
+          }
         }
       })
       .catch(() => {});
@@ -200,21 +226,24 @@ export default function PipelineBanner() {
       unmounted.current = true;
       clearInterval(crewTimer);
     };
-  }, []);
+  }, [followJob]);
 
-  async function runPoll(id: string): Promise<boolean> {
-    set(id, { state: "running" });
-    try {
-      const res = await callStage({ stage: "poll", source: id });
-      set(id, { state: "done", detail: summarizePoll(res), inserted: Number(res.inserted) || 0 });
-      return true;
-    } catch (err) {
-      set(id, { state: "error", detail: err instanceof Error ? err.message : String(err) });
-      return false;
-    }
-  }
+  const runPoll = useCallback(
+    async (id: string): Promise<boolean> => {
+      set(id, { state: "running" });
+      try {
+        const res = await callStage({ stage: "poll", source: id });
+        set(id, { state: "done", detail: summarizePoll(res), inserted: Number(res.inserted) || 0 });
+        return true;
+      } catch (err) {
+        set(id, { state: "error", detail: err instanceof Error ? err.message : String(err) });
+        return false;
+      }
+    },
+    [set],
+  );
 
-  async function runPollAll(): Promise<void> {
+  const runPollAll = useCallback(async (): Promise<void> => {
     set(POLL_ALL, { state: "running" });
     const failed: string[] = [];
     for (const { id, label } of POLLER_LIST) {
@@ -226,9 +255,9 @@ export default function PipelineBanner() {
         ? `${failed.length} of ${POLLER_LIST.length} sources failed (${failed.join(", ")})`
         : "all sources polled",
     });
-  }
+  }, [runPoll, set]);
 
-  async function runDraft(): Promise<boolean> {
+  const runDraft = useCallback(async (): Promise<boolean> => {
     set(DRAFT, { state: "running" });
     try {
       const res = await callStage({ stage: "draft" });
@@ -239,288 +268,459 @@ export default function PipelineBanner() {
       set(DRAFT, { state: "error", detail: err instanceof Error ? err.message : String(err) });
       return false;
     }
-  }
+  }, [followJob, set]);
 
-  async function guard(fn: () => Promise<unknown>) {
-    if (busy) return;
+  const guard = useCallback(async (fn: () => Promise<unknown>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     try {
       await fn();
     } finally {
-      setBusy(false);
+      if (!unmounted.current) {
+        busyRef.current = false;
+        setBusy(false);
+      }
     }
-  }
+  }, []);
+
+  const runFullPipeline = useCallback(async () => {
+    await guard(async () => {
+      await runPollAll();
+      await runDraft();
+    });
+  }, [guard, runDraft, runPollAll]);
 
   const pollAll = steps[POLL_ALL];
   const draft = steps[DRAFT];
-
   const isRunning = busy || pollAll?.state === "running" || draft?.state === "running";
   const hasError = pollAll?.state === "error" || draft?.state === "error";
 
+  return {
+    steps,
+    busy,
+    activeJobId,
+    crewStatus,
+    isRunning,
+    hasError,
+    pollAll,
+    draft,
+    runPoll,
+    runPollAll,
+    runDraft,
+    runFullPipeline,
+    cancelActiveJob,
+    guard,
+  };
+}
+
+export function PipelineProvider({ children }: { children: ReactNode }) {
+  const controller = usePipelineController();
+  return <PipelineContext.Provider value={controller}>{children}</PipelineContext.Provider>;
+}
+
+export function usePipeline(): PipelineContextValue {
+  const ctx = useContext(PipelineContext);
+  if (!ctx) {
+    throw new Error("usePipeline must be used inside <PipelineProvider>");
+  }
+  return ctx;
+}
+
+export function PipelineStatusTrigger({
+  variant = "topbar",
+  onClick,
+  collapsed = false,
+}: {
+  variant?: "topbar" | "sidebar";
+  onClick: () => void;
+  collapsed?: boolean;
+}) {
+  const { isRunning, hasError, crewStatus, pollAll, draft } = usePipeline();
+
+  const dotClass = isRunning
+    ? "adm-dot adm-dot-violet is-pulsing"
+    : hasError
+      ? "adm-dot adm-dot-rose"
+      : crewStatus?.workerOnline
+        ? "adm-dot adm-dot-emerald is-pulsing"
+        : crewStatus
+          ? "adm-dot adm-dot-amber"
+          : "adm-dot";
+
+  const statusText = isRunning
+    ? draft?.state === "running"
+      ? "Pipeline · Drafting"
+      : pollAll?.state === "running"
+        ? "Pipeline · Polling"
+        : "Pipeline · Running"
+    : hasError
+      ? "Pipeline · Attention"
+      : crewStatus
+        ? crewStatus.workerOnline
+          ? "Falcon Online"
+          : "Falcon Offline"
+        : "Pipeline";
+
+  if (variant === "sidebar") {
+    const badgeLabel = isRunning
+      ? "RUN"
+      : hasError
+        ? "ERR"
+        : crewStatus
+          ? crewStatus.workerOnline
+            ? "LIVE"
+            : "OFF"
+          : "IDLE";
+    const badgeClass = isRunning
+      ? "adm-badge adm-badge-violet"
+      : hasError
+        ? "adm-badge adm-badge-rose"
+        : crewStatus?.workerOnline
+          ? "adm-badge adm-badge-emerald"
+          : "adm-badge adm-badge-neutral";
+
+    return (
+      <button
+        type="button"
+        className="adm-sidebar-status"
+        onClick={onClick}
+        title={collapsed ? `${statusText} — Open Pipeline Drawer` : "Open Pipeline Command Drawer"}
+      >
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          <span className={dotClass} />
+          <span className="adm-sidebar-status-text">Pipeline</span>
+        </span>
+        <span className={`adm-sidebar-status-badge ${badgeClass}`}>{badgeLabel}</span>
+      </button>
+    );
+  }
+
   return (
-    <section
-      className="pipeline-banner"
-      aria-label="Ingest pipeline controls"
-      style={{
-        background: "linear-gradient(180deg, rgba(22, 24, 36, 0.95) 0%, rgba(16, 18, 26, 0.98) 100%)",
-        border: "1px solid rgba(255, 255, 255, 0.08)",
-        borderLeft: "3px solid var(--violet)",
-        borderRadius: "var(--r-xl)",
-        boxShadow: "0 8px 30px rgba(0, 0, 0, 0.4)",
-        padding: "16px 20px",
-        marginBottom: 24,
+    <button
+      type="button"
+      className={`adm-status-pill ${isRunning ? "is-running" : ""} ${hasError ? "is-error" : ""}`}
+      onClick={onClick}
+      title="Open Pipeline Command Drawer"
+    >
+      <span className={dotClass} />
+      <span>{statusText}</span>
+      <MorphIcon icon={ChevronRight} size={12} style={{ opacity: 0.65 }} />
+    </button>
+  );
+}
+
+export function PipelineCommandDrawer({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const {
+    steps,
+    busy,
+    activeJobId,
+    crewStatus,
+    isRunning,
+    hasError,
+    pollAll,
+    draft,
+    runPoll,
+    runPollAll,
+    runDraft,
+    runFullPipeline,
+    cancelActiveJob,
+    guard,
+  } = usePipeline();
+
+  const [showFlow, setShowFlow] = useState(true);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        onOpenChange(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onOpenChange]);
+
+  useEffect(() => {
+    if (busy) setShowFlow(true);
+  }, [busy]);
+
+  if (!open) return null;
+
+  const dotClass = isRunning
+    ? "adm-dot adm-dot-violet is-pulsing"
+    : hasError
+      ? "adm-dot adm-dot-rose"
+      : "adm-dot adm-dot-emerald";
+
+  return (
+    <div
+      className="adm-drawer-backdrop"
+      role="presentation"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onOpenChange(false);
       }}
     >
-      {/* Sleek, compact single-row Pipeline Command Bar */}
-      <div className="pipeline-banner-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-        {/* Left: Status dot + Title + Inline Status Pills */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: "50%",
-                flexShrink: 0,
-                background: isRunning
-                  ? "var(--violet-deep)"
-                  : hasError
-                  ? "var(--coral-deep)"
-                  : "var(--lime)",
-                boxShadow: isRunning
-                  ? "0 0 10px rgba(167, 139, 250, 0.9)"
-                  : hasError
-                  ? "0 0 8px rgba(255, 51, 102, 0.7)"
-                  : "0 0 8px rgba(16, 185, 129, 0.7)",
-                animation: isRunning ? "livePulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite" : "none",
-              }}
-            />
-            <span className="pipeline-banner-title display" style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em", margin: 0 }}>
-              Ingest Pipeline
-            </span>
+      <aside
+        className="adm-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Ingest Pipeline Command Center"
+      >
+        <div className="adm-drawer-head">
+          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+            <span className={dotClass} />
+            <div style={{ minWidth: 0 }}>
+              <div className="adm-display" style={{ fontSize: 15, fontWeight: 600, color: "var(--adm-text)" }}>
+                Ingest Pipeline
+              </div>
+              <div className="adm-mono" style={{ fontSize: 11, color: "var(--adm-text-3)" }}>
+                poll → classify → cluster → draft
+              </div>
+            </div>
           </div>
 
-          <span className="mono" style={{ fontSize: 11, color: "var(--ink-soft)" }}>
-            poll → classify → cluster → draft
-          </span>
+          <button
+            type="button"
+            className="adm-btn adm-btn-ghost adm-btn-sm adm-btn-icon"
+            onClick={() => onOpenChange(false)}
+            aria-label="Close pipeline drawer"
+          >
+            <MorphIcon icon={X} size={14} />
+          </button>
+        </div>
 
-          {crewStatus && (
-            <Link
-              href="/admin/team"
-              className="mono"
-              style={{
-                fontSize: 10.5,
-                padding: "2px 8px",
-                borderRadius: "var(--r-chip)",
-                textDecoration: "none",
-                background: crewStatus.workerOnline ? "rgba(16, 185, 129, 0.1)" : "rgba(255, 51, 102, 0.1)",
-                color: crewStatus.workerOnline ? "var(--lime)" : "var(--coral-deep)",
-                border: `1px solid ${crewStatus.workerOnline ? "rgba(16, 185, 129, 0.25)" : "rgba(255, 51, 102, 0.28)"}`,
-              }}
-            >
-              falcon: {crewStatus.workerOnline ? "online" : "offline"}
-              {crewStatus.activeAgent ? ` · crew: ${crewStatus.activeAgent}` : ""}
-            </Link>
-          )}
-
-          {/* Compact inline status pills */}
-          {(pollAll || draft) && (
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              {pollAll && (
-                <span
-                  className="mono"
-                  style={{
-                    fontSize: 10.5,
-                    padding: "2px 8px",
-                    borderRadius: "var(--r-chip)",
-                    background:
-                      pollAll.state === "error"
-                        ? "rgba(255, 51, 102, 0.12)"
-                        : pollAll.state === "running"
-                        ? "rgba(124, 58, 237, 0.16)"
-                        : "rgba(16, 185, 129, 0.12)",
-                    color:
-                      pollAll.state === "error"
-                        ? "var(--coral-deep)"
-                        : pollAll.state === "running"
-                        ? "var(--violet-deep)"
-                        : "var(--lime)",
-                    border: `1px solid ${
-                      pollAll.state === "error"
-                        ? "rgba(255, 51, 102, 0.3)"
-                        : pollAll.state === "running"
-                        ? "rgba(124, 58, 237, 0.3)"
-                        : "rgba(16, 185, 129, 0.25)"
-                    }`,
-                  }}
+        <div className="adm-drawer-body">
+          {/* Runtime & Worker Strip */}
+          <div className="adm-card-tight" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              {crewStatus ? (
+                <Link
+                  href="/admin/team"
+                  onClick={() => onOpenChange(false)}
+                  className={`adm-badge ${crewStatus.workerOnline ? "adm-badge-emerald" : "adm-badge-rose"}`}
+                  style={{ textDecoration: "none" }}
                 >
-                  poll: {pollAll.state === "running" ? "running…" : pollAll.detail}
+                  <span className={`adm-dot ${crewStatus.workerOnline ? "adm-dot-emerald" : "adm-dot-rose"}`} />
+                  falcon: {crewStatus.workerOnline ? "online" : "offline"}
+                  {crewStatus.activeAgent ? ` · ${crewStatus.activeAgent}` : ""}
+                </Link>
+              ) : (
+                <span className="adm-badge adm-badge-neutral">falcon: probing…</span>
+              )}
+
+              {activeJobId && (
+                <span className="adm-badge adm-badge-violet">
+                  job {activeJobId.slice(0, 8)}
                 </span>
+              )}
+            </div>
+
+            {activeJobId && (
+              <button
+                type="button"
+                className="adm-btn adm-btn-danger adm-btn-sm"
+                onClick={cancelActiveJob}
+              >
+                <MorphIcon icon={Square} size={11} />
+                Cancel Job
+              </button>
+            )}
+          </div>
+
+          {/* Primary Stage Triggers */}
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="adm-btn adm-btn-primary"
+              disabled={busy}
+              onClick={runFullPipeline}
+            >
+              <MorphIcon icon={Play} size={13} />
+              {busy ? "Running Pipeline…" : "Run Full Pipeline"}
+            </button>
+
+            <button
+              type="button"
+              className="adm-btn adm-btn-ghost"
+              disabled={busy}
+              onClick={() => guard(runPollAll)}
+            >
+              <MorphIcon icon={RefreshCw} size={13} />
+              {pollAll?.state === "running" ? "Polling…" : "Poll All"}
+            </button>
+
+            <button
+              type="button"
+              className="adm-btn adm-btn-ghost"
+              disabled={busy}
+              onClick={() => guard(runDraft)}
+            >
+              <MorphIcon icon={Activity} size={13} />
+              {draft?.state === "running" ? "Drafting…" : "Draft Pass"}
+            </button>
+          </div>
+
+          {/* Live Stage Status Badges */}
+          {(pollAll || draft) && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {pollAll && (
+                <div
+                  className={`adm-badge ${
+                    pollAll.state === "error"
+                      ? "adm-badge-rose"
+                      : pollAll.state === "running"
+                        ? "adm-badge-violet"
+                        : "adm-badge-emerald"
+                  }`}
+                  style={{ height: "auto", padding: "6px 10px", justifyContent: "space-between", whiteSpace: "normal" }}
+                >
+                  <span>poll: {pollAll.state === "running" ? "running…" : pollAll.detail}</span>
+                </div>
               )}
               {draft && (
-                <span
-                  className="mono"
-                  style={{
-                    fontSize: 10.5,
-                    padding: "2px 8px",
-                    borderRadius: "var(--r-chip)",
-                    background:
-                      draft.state === "error"
-                        ? "rgba(255, 51, 102, 0.12)"
-                        : draft.state === "running"
-                        ? "rgba(124, 58, 237, 0.16)"
-                        : "rgba(16, 185, 129, 0.12)",
-                    color:
-                      draft.state === "error"
-                        ? "var(--coral-deep)"
-                        : draft.state === "running"
-                        ? "var(--violet-deep)"
-                        : "var(--lime)",
-                    border: `1px solid ${
-                      draft.state === "error"
-                        ? "rgba(255, 51, 102, 0.3)"
-                        : draft.state === "running"
-                        ? "rgba(124, 58, 237, 0.3)"
-                        : "rgba(16, 185, 129, 0.25)"
-                    }`,
-                  }}
+                <div
+                  className={`adm-badge ${
+                    draft.state === "error"
+                      ? "adm-badge-rose"
+                      : draft.state === "running"
+                        ? "adm-badge-violet"
+                        : "adm-badge-emerald"
+                  }`}
+                  style={{ height: "auto", padding: "6px 10px", justifyContent: "space-between", whiteSpace: "normal" }}
                 >
-                  draft: {draft.state === "running" ? draft.detail ?? "running…" : draft.detail}
-                </span>
-              )}
-              {activeJobId && (
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-ghost mono"
-                  onClick={cancelActiveJob}
-                  style={{
-                    fontSize: 10.5,
-                    padding: "2px 8px",
-                    borderColor: "rgba(255, 51, 102, 0.35)",
-                    color: "var(--coral-deep)",
-                  }}
-                >
-                  Cancel
-                </button>
+                  <span>draft: {draft.state === "running" ? draft.detail ?? "running…" : draft.detail}</span>
+                </div>
               )}
             </div>
           )}
-        </div>
 
-        {/* Right: Action Buttons */}
-        <div className="pipeline-banner-actions" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="admin-btn admin-btn-ghost"
-            style={{ fontSize: 12, padding: "6px 13px" }}
-            disabled={busy}
-            onClick={() => guard(runPollAll)}
-          >
-            {pollAll?.state === "running" ? "Polling…" : "Poll All"}
-          </button>
-
-          <button
-            type="button"
-            className="admin-btn admin-btn-ghost"
-            style={{ fontSize: 12, padding: "6px 13px" }}
-            disabled={busy}
-            onClick={() => guard(runDraft)}
-          >
-            {draft?.state === "running" ? "Drafting…" : "Draft Pass"}
-          </button>
-
-          <button
-            type="button"
-            className="admin-btn admin-btn-primary"
-            style={{
-              fontSize: 12,
-              padding: "6px 15px",
-              background: "linear-gradient(135deg, var(--violet) 0%, #6D28D9 100%)",
-              boxShadow: "0 0 16px rgba(124, 58, 237, 0.4)",
-              border: "1px solid rgba(167, 139, 250, 0.3)",
-              fontWeight: 700,
-            }}
-            disabled={busy}
-            onClick={() =>
-              guard(async () => {
-                await runPollAll();
-                await runDraft();
-              })
-            }
-          >
-            {busy ? "Running Pipeline…" : "Run Full Pipeline"}
-          </button>
-
-          <button
-            type="button"
-            className="admin-btn admin-btn-ghost"
-            style={{
-              fontSize: 12,
-              padding: "6px 12px",
-              borderColor: showFlow ? "rgba(124, 58, 237, 0.4)" : undefined,
-              color: showFlow ? "var(--violet-deep)" : undefined,
-              background: showFlow ? "rgba(124, 58, 237, 0.1)" : undefined,
-            }}
-            aria-expanded={showFlow}
-            onClick={() => setShowFlow((v) => !v)}
-          >
-            {showFlow ? "Flow Visualizer ▴" : "Flow Visualizer ▾"}
-          </button>
-
-          <button
-            type="button"
-            className="admin-btn admin-btn-ghost"
-            style={{
-              fontSize: 12,
-              padding: "6px 12px",
-              borderColor: open ? "rgba(124, 58, 237, 0.4)" : undefined,
-              color: open ? "var(--violet-deep)" : undefined,
-              background: open ? "rgba(124, 58, 237, 0.1)" : undefined,
-            }}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? "Hide Sources ▴" : `${POLLER_LIST.length} Sources ▾`}
-          </button>
-        </div>
-      </div>
-
-      {/* Collapsible Pipeline Flow: Only render when showFlow || busy is true! Saves ~220px vertical space */}
-      {(showFlow || busy) && (
-        <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid rgba(255, 255, 255, 0.06)" }}>
-          <PipelineFlow steps={steps} pollAllKey={POLL_ALL} draftKey={DRAFT} />
-        </div>
-      )}
-
-      {/* Expandable 13 Sources Grid */}
-      {open && (
-        <div className="pipeline-sources" style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid rgba(255, 255, 255, 0.06)" }}>
-          {POLLER_LIST.map(({ id, label }) => {
-            const s = steps[id];
-            return (
+          {/* Flow DAG Visualizer */}
+          <div className="adm-card-tight">
+            <div className="adm-panel-header" style={{ marginBottom: showFlow ? 12 : 0, paddingBottom: showFlow ? 10 : 0, borderBottom: showFlow ? undefined : "none" }}>
+              <span className="adm-panel-title">Stage Flow</span>
               <button
-                key={id}
                 type="button"
-                className={`pipeline-source is-${s?.state ?? "idle"}`}
-                disabled={busy}
-                title={s?.detail}
-                onClick={() => guard(() => runPoll(id))}
-                style={{
-                  background: "rgba(16, 18, 26, 0.6)",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "var(--r-sm)",
-                  padding: "8px 11px",
-                }}
+                className="adm-btn adm-btn-ghost adm-btn-sm"
+                aria-expanded={showFlow}
+                onClick={() => setShowFlow((v) => !v)}
               >
-                <span>{label}</span>
-                <span className="mono pipeline-source-detail" style={{ fontSize: 10.5 }}>
-                  {s?.state === "running" ? "…" : s?.detail ?? "run"}
-                </span>
+                {showFlow ? "Collapse" : "Expand"}
               </button>
-            );
-          })}
+            </div>
+            {showFlow && (
+              <div className="adm-pflow-wrap">
+                <PipelineFlow steps={steps} pollAllKey={POLL_ALL} draftKey={DRAFT} />
+              </div>
+            )}
+          </div>
+
+          {/* Individual Poller Sources */}
+          <div className="adm-card-tight">
+            <div className="adm-panel-header">
+              <span className="adm-panel-title">Signal Sources ({POLLER_LIST.length})</span>
+              <span className="adm-mono adm-subtle" style={{ fontSize: 11 }}>
+                Click any source to poll
+              </span>
+            </div>
+            <div className="adm-source-grid">
+              {POLLER_LIST.map(({ id, label }) => {
+                const s = steps[id];
+                const state = s?.state ?? "idle";
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`adm-source-btn is-${state}`}
+                    disabled={busy}
+                    title={s?.detail ?? `Poll ${label}`}
+                    onClick={() => guard(() => runPoll(id))}
+                  >
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+                      <span
+                        className={`adm-dot ${
+                          state === "running"
+                            ? "adm-dot-violet is-pulsing"
+                            : state === "done"
+                              ? "adm-dot-emerald"
+                              : state === "error"
+                                ? "adm-dot-rose"
+                                : ""
+                        }`}
+                      />
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {label}
+                      </span>
+                    </span>
+                    <span className="adm-mono adm-subtle" style={{ fontSize: 10.5, flexShrink: 0 }}>
+                      {state === "running" ? "…" : s?.detail ?? "run"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
-      )}
-    </section>
+
+        <div className="adm-drawer-foot">
+          <span className="adm-mono adm-subtle" style={{ fontSize: 11, marginRight: "auto" }}>
+            ESC to close
+          </span>
+          <button type="button" className="adm-btn adm-btn-ghost adm-btn-sm" onClick={() => onOpenChange(false)}>
+            Done
+          </button>
+        </div>
+      </aside>
+    </div>
   );
+}
+
+export interface PipelineBannerProps {
+  mode?: "noop" | "drawer" | "trigger" | "inline";
+  inline?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+/**
+ * Backward-compatible PipelineBanner entry point.
+ * AdminShell mounts PipelineProvider + PipelineStatusTrigger + PipelineCommandDrawer
+ * globally, so a bare <PipelineBanner /> is a zero-height no-op unless `inline` or
+ * an explicit `mode` is requested.
+ */
+export default function PipelineBanner({
+  mode,
+  inline = false,
+  open = false,
+  onOpenChange,
+}: PipelineBannerProps = {}) {
+  const ctx = useContext(PipelineContext);
+  const [localOpen, setLocalOpen] = useState(false);
+
+  if (mode === "drawer") {
+    return <PipelineCommandDrawer open={open} onOpenChange={onOpenChange ?? (() => {})} />;
+  }
+
+  if (mode === "trigger") {
+    return <PipelineStatusTrigger onClick={() => onOpenChange?.(true)} />;
+  }
+
+  if (!inline && mode !== "inline") {
+    return null;
+  }
+
+  const content = (
+    <div className="adm-card-tight" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 16 }}>
+      <PipelineStatusTrigger onClick={() => setLocalOpen(true)} />
+      <PipelineCommandDrawer open={localOpen} onOpenChange={setLocalOpen} />
+    </div>
+  );
+
+  return ctx ? content : <PipelineProvider>{content}</PipelineProvider>;
 }

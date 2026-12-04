@@ -11,7 +11,6 @@ const D2R = Math.PI / 180;
 const WORLD_TOPOLOGY_URL = "/data/world-110m.json";
 
 type Tab = "countries" | "pages" | "referrers" | "devices";
-type Theme = "dark" | "light";
 
 interface DotPoint {
   p: [number, number];
@@ -26,7 +25,7 @@ interface Arc {
   alt: number;
 }
 
-interface ThemeColors {
+interface GlobeColors {
   sphere0: string;
   sphere1: string;
   sphere2: string;
@@ -35,7 +34,6 @@ interface ThemeColors {
   dotA: number;
   arc: string;
   marker: string;
-  isDark: boolean;
 }
 
 function secondsAgoLabel(s: number): string {
@@ -43,18 +41,17 @@ function secondsAgoLabel(s: number): string {
   return `${Math.floor(s / 60)}m ago`;
 }
 
-function readThemeColors(el: HTMLElement): ThemeColors {
+function readGlobeColors(el: HTMLElement): GlobeColors {
   const css = (k: string) => getComputedStyle(el).getPropertyValue(k).trim();
   return {
-    sphere0: css("--sphere0"),
-    sphere1: css("--sphere1"),
-    sphere2: css("--sphere2"),
-    atmo: css("--atmo"),
-    dot: css("--dot"),
-    dotA: parseFloat(css("--dotA")) || 0.6,
-    arc: css("--arc"),
-    marker: css("--marker"),
-    isDark: el.getAttribute("data-theme") !== "light",
+    sphere0: css("--sphere0") || "#161A27",
+    sphere1: css("--sphere1") || "#0F1118",
+    sphere2: css("--sphere2") || "#08090E",
+    atmo: css("--atmo") || "124, 58, 237",
+    dot: css("--dot") || "167, 139, 250",
+    dotA: parseFloat(css("--dotA")) || 0.62,
+    arc: css("--arc") || "16, 185, 129",
+    marker: css("--marker") || "244, 245, 248",
   };
 }
 
@@ -64,10 +61,9 @@ function locationLabel(p: { city: string | null; country: string | null }): stri
 }
 
 /**
- * Full-page recreation of the Claude Design "live-globe" handoff: a
- * canvas/d3-orthographic rotating globe with arcs and hover tooltips, KPI
- * tiles, and a sidebar of tabbed breakdowns + a live session feed. Every
- * number here is real, from getLiveAnalytics() — nothing is mocked.
+ * Obsidian Precision Hero Globe Theater:
+ * Canvas/d3-orthographic rotating globe with live visitor arcs, hover tooltips,
+ * KPI overlays, and a right-hand session/country telemetry feed rail.
  */
 export function LiveAnalyticsView({
   initialData,
@@ -79,7 +75,6 @@ export function LiveAnalyticsView({
   const [data, setData] = useState(initialData);
   const [fetchedAt, setFetchedAt] = useState(() => Date.now());
   const [windowSel, setWindowSel] = useState<LiveWindow>(initialWindow);
-  const [theme, setTheme] = useState<Theme>("dark");
   const [spin, setSpin] = useState(true);
   const [showArcs, setShowArcs] = useState(true);
   const [tab, setTab] = useState<Tab>("countries");
@@ -100,17 +95,7 @@ export function LiveAnalyticsView({
   const windowRef = useRef(windowSel);
   windowRef.current = windowSel;
 
-  // Persisted preferences, read after mount to avoid SSR/client mismatch.
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("gs-live-theme");
-    if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem("gs-live-theme", theme);
-  }, [theme]);
-
-  // A 1s tick so the "Xs ago" feed labels keep advancing between polls.
+  // 1s tick so the "Xs ago" feed labels advance smoothly between polls.
   useEffect(() => {
     const id = setInterval(() => setTick((t) => t + 1), 1000);
     return () => clearInterval(id);
@@ -118,7 +103,9 @@ export function LiveAnalyticsView({
 
   const pull = useCallback(async (win: LiveWindow) => {
     try {
-      const res = await fetch(`/api/admin/analytics/live?window=${win}`, { headers: { accept: "application/json" } });
+      const res = await fetch(`/api/admin/analytics/live?window=${win}`, {
+        headers: { accept: "application/json" },
+      });
       if (!res.ok) return;
       const json = (await res.json()) as LiveAnalytics;
       setData(json);
@@ -164,20 +151,18 @@ export function LiveAnalyticsView({
 
     const proj = geoOrthographic();
     const arcs: Arc[] = [];
-    const stars = Array.from({ length: 240 }, () => ({
+    const stars = Array.from({ length: 180 }, () => ({
       x: Math.random(),
       y: Math.random(),
-      r: Math.random() * 1.3 + 0.2,
+      r: Math.random() * 1.15 + 0.25,
       p: Math.random() * 6.283,
-      s: 0.4 + Math.random() * 0.8,
+      s: 0.4 + Math.random() * 0.7,
     }));
 
-    let T = readThemeColors(page);
-    const applyTheme = () => {
-      T = readThemeColors(page);
-    };
+    const T = readGlobeColors(page);
 
-    const vis = (lon: number, lat: number) => geoDistance([lon, lat], [-lambda, -phi]) < Math.PI / 2 - 0.005;
+    const vis = (lon: number, lat: number) =>
+      geoDistance([lon, lat], [-lambda, -phi]) < Math.PI / 2 - 0.005;
 
     function resize() {
       W = stage!.clientWidth;
@@ -214,25 +199,22 @@ export function LiveAnalyticsView({
       proj.rotate([lambda, phi]).scale(R).translate([cx, cy]);
       ctx!.clearRect(0, 0, W, H);
 
-      if (T.isDark) {
-        for (const s of stars) {
-          const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 0.0012 * s.s + s.p));
-          ctx!.beginPath();
-          ctx!.arc(s.x * W, s.y * H, s.r, 0, 6.283);
-          ctx!.fillStyle = `rgba(214,206,255,${a * 0.7})`;
-          ctx!.fill();
-        }
-      } else {
-        const sh = ctx!.createRadialGradient(cx, cy + R * 0.98, R * 0.1, cx, cy + R * 0.98, R * 0.9);
-        sh.addColorStop(0, "rgba(80,60,180,.10)");
-        sh.addColorStop(1, "rgba(80,60,180,0)");
-        ctx!.fillStyle = sh;
+      for (const s of stars) {
+        const a = 0.2 + 0.5 * (0.5 + 0.5 * Math.sin(t * 0.0012 * s.s + s.p));
         ctx!.beginPath();
-        ctx!.ellipse(cx, cy + R * 1.0, R * 0.85, R * 0.16, 0, 0, 6.283);
+        ctx!.arc(s.x * W, s.y * H, s.r, 0, 6.283);
+        ctx!.fillStyle = `rgba(196, 181, 253, ${a * 0.45})`;
         ctx!.fill();
       }
 
-      const g = ctx!.createRadialGradient(cx - R * 0.33, cy - R * 0.38, R * 0.08, cx, cy, R * 1.04);
+      const g = ctx!.createRadialGradient(
+        cx - R * 0.33,
+        cy - R * 0.38,
+        R * 0.08,
+        cx,
+        cy,
+        R * 1.04,
+      );
       g.addColorStop(0, T.sphere0);
       g.addColorStop(0.58, T.sphere1);
       g.addColorStop(1, T.sphere2);
@@ -241,10 +223,17 @@ export function LiveAnalyticsView({
       ctx!.fillStyle = g;
       ctx!.fill();
 
+      // Subtle rim hairline around sphere
+      ctx!.beginPath();
+      ctx!.arc(cx, cy, R, 0, 6.283);
+      ctx!.strokeStyle = "rgba(167, 139, 250, 0.16)";
+      ctx!.lineWidth = 1;
+      ctx!.stroke();
+
       const ag = ctx!.createRadialGradient(cx, cy, R * 0.94, cx, cy, R * 1.3);
-      ag.addColorStop(0, `rgba(${T.atmo},.28)`);
-      ag.addColorStop(0.5, `rgba(${T.atmo},.09)`);
-      ag.addColorStop(1, `rgba(${T.atmo},0)`);
+      ag.addColorStop(0, `rgba(${T.atmo}, 0.24)`);
+      ag.addColorStop(0.5, `rgba(${T.atmo}, 0.08)`);
+      ag.addColorStop(1, `rgba(${T.atmo}, 0)`);
       ctx!.beginPath();
       ctx!.arc(cx, cy, R * 1.3, 0, 6.283);
       ctx!.fillStyle = ag;
@@ -259,13 +248,13 @@ export function LiveAnalyticsView({
         const lit = Math.max(0, Math.min(1, Math.cos(dist) * 1.15));
         ctx!.beginPath();
         ctx!.arc(p[0], p[1], (0.75 + 0.85 * lit) * Math.max(0.55, R / 420), 0, 6.283);
-        ctx!.fillStyle = `rgba(${T.dot},${0.16 + T.dotA * lit})`;
+        ctx!.fillStyle = `rgba(${T.dot}, ${0.15 + T.dotA * lit})`;
         ctx!.fill();
       }
 
       if (showArcsRef.current) {
         ctx!.lineCap = "round";
-        ctx!.lineWidth = 1.15;
+        ctx!.lineWidth = 1.2;
         for (let i = arcs.length - 1; i >= 0; i--) {
           const a = arcs[i];
           const age = (t - a.t0) / a.life;
@@ -289,16 +278,16 @@ export function LiveAnalyticsView({
             ctx!.beginPath();
             ctx!.moveTo(pts[s - 1][0], pts[s - 1][1]);
             ctx!.lineTo(pts[s][0], pts[s][1]);
-            ctx!.strokeStyle = `rgba(${T.arc},${(pts[s][2] ? 0.85 : 0.16) * fade})`;
+            ctx!.strokeStyle = `rgba(${T.arc}, ${(pts[s][2] ? 0.82 : 0.16) * fade})`;
             ctx!.stroke();
           }
           if (pts.length > 1 && grow < 1) {
             const h = pts[pts.length - 1];
             ctx!.beginPath();
             ctx!.arc(h[0], h[1], 2.4, 0, 6.283);
-            ctx!.fillStyle = `rgba(${T.marker},.98)`;
-            ctx!.shadowColor = `rgba(${T.arc},.9)`;
-            ctx!.shadowBlur = T.isDark ? 12 : 0;
+            ctx!.fillStyle = `rgba(${T.marker}, 0.98)`;
+            ctx!.shadowColor = `rgba(${T.arc}, 0.9)`;
+            ctx!.shadowBlur = 12;
             ctx!.fill();
             ctx!.shadowBlur = 0;
           }
@@ -317,27 +306,20 @@ export function LiveAnalyticsView({
         const pr = base + (1 + Math.sin(ph)) * base * 1.9;
         ctx!.beginPath();
         ctx!.arc(p[0], p[1], pr, 0, 6.283);
-        ctx!.strokeStyle = `rgba(${T.arc},${0.32 * (1 - (pr - base) / (base * 3.9))})`;
+        ctx!.strokeStyle = `rgba(${T.arc}, ${0.32 * (1 - (pr - base) / (base * 3.9))})`;
         ctx!.lineWidth = 1;
         ctx!.stroke();
         ctx!.beginPath();
         ctx!.arc(p[0], p[1], base, 0, 6.283);
-        ctx!.fillStyle = `rgba(${T.marker},.96)`;
-        ctx!.shadowColor = `rgba(${T.arc},.95)`;
-        ctx!.shadowBlur = T.isDark ? 14 : 0;
+        ctx!.fillStyle = `rgba(${T.marker}, 0.96)`;
+        ctx!.shadowColor = `rgba(${T.arc}, 0.95)`;
+        ctx!.shadowBlur = 14;
         ctx!.fill();
         ctx!.shadowBlur = 0;
-        if (!T.isDark) {
-          ctx!.beginPath();
-          ctx!.arc(p[0], p[1], base, 0, 6.283);
-          ctx!.strokeStyle = "#fff";
-          ctx!.lineWidth = 1.1;
-          ctx!.stroke();
-        }
         if (hover === c) {
           ctx!.beginPath();
           ctx!.arc(p[0], p[1], base + 5, 0, 6.283);
-          ctx!.strokeStyle = T.isDark ? "rgba(255,255,255,.8)" : "#171532";
+          ctx!.strokeStyle = "rgba(255, 255, 255, 0.85)";
           ctx!.lineWidth = 1.3;
           ctx!.stroke();
         }
@@ -387,7 +369,14 @@ export function LiveAnalyticsView({
         if (best) {
           const bx = (best as LivePoint & { _x?: number })._x ?? 0;
           const by = (best as LivePoint & { _y?: number })._y ?? 0;
-          tip.innerHTML = `<b class="${styles.tipTitle}">${locationLabel(best)}</b><span class="${styles.tipSub}">${best.sessions} session${best.sessions === 1 ? "" : "s"} · ${best.activeNow} active now</span>`;
+          tip.replaceChildren();
+          const titleEl = document.createElement("b");
+          titleEl.className = styles.tipTitle;
+          titleEl.textContent = locationLabel(best);
+          const subEl = document.createElement("span");
+          subEl.className = styles.tipSub;
+          subEl.textContent = `${best.sessions} session${best.sessions === 1 ? "" : "s"} · ${best.activeNow} active now`;
+          tip.append(titleEl, subEl);
           tip.style.left = `${bx}px`;
           tip.style.top = `${by - 8}px`;
           tip.classList.add(styles.visible);
@@ -412,9 +401,6 @@ export function LiveAnalyticsView({
     canvas.addEventListener("pointerleave", onPointerLeave);
     canvas.addEventListener("wheel", onWheel, { passive: false });
 
-    const themeObserver = new MutationObserver(applyTheme);
-    themeObserver.observe(page, { attributes: true, attributeFilter: ["data-theme"] });
-
     const arcInterval = setInterval(spawnArc, 1100);
 
     topojson_land(dots).then((loadedDots) => {
@@ -427,7 +413,6 @@ export function LiveAnalyticsView({
       stopped = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
-      themeObserver.disconnect();
       clearInterval(arcInterval);
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointerup", onPointerUp);
@@ -435,9 +420,6 @@ export function LiveAnalyticsView({
       canvas.removeEventListener("pointerleave", onPointerLeave);
       canvas.removeEventListener("wheel", onWheel);
     };
-    // Mount once — mutable state lives in refs/closures above so the loop
-    // always sees the latest data/spin/arcs without needing to restart.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* --------------------------------------------------------------- panels */
@@ -472,33 +454,51 @@ export function LiveAnalyticsView({
   const max = Math.max(1, ...items.map(([, v]) => v));
 
   const elapsedSinceFetch = Math.round((Date.now() - fetchedAt) / 1000);
-  void tick; // forces the 1s re-render this reads
+  void tick;
 
   const avgMin = Math.floor(data.totals.avgSessionSeconds / 60);
   const avgSec = String(data.totals.avgSessionSeconds % 60).padStart(2, "0");
 
   return (
-    <div ref={pageRef} className={styles.page} data-theme={theme}>
+    <div ref={pageRef} className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.header}>
           <div className={styles.hdrLeft}>
-            <span className={styles.crumb}>Live visitor globe</span>
-            <span className={styles.sourceTag}>source: live · getLiveAnalytics()</span>
+            <span className={styles.crumb}>Global Telemetry Theater</span>
+            <span className={styles.sourceTag}>getLiveAnalytics() · {data.points.length} nodes</span>
           </div>
           <div className={styles.hdrRight}>
-            <button aria-pressed={windowSel === "live"} onClick={() => changeWindow(windowSel === "24h" ? "live" : "24h")}>
-              {windowSel === "24h" ? "24h" : "Last 5 min"}
-            </button>
-            <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "Light" : "Dark"}</button>
+            <div className={styles.windowSwitch} role="group" aria-label="Telemetry window">
+              <button
+                type="button"
+                className={styles.windowBtn}
+                aria-pressed={windowSel === "24h"}
+                onClick={() => changeWindow("24h")}
+              >
+                24h
+              </button>
+              <button
+                type="button"
+                className={styles.windowBtn}
+                aria-pressed={windowSel === "live"}
+                onClick={() => changeWindow("live")}
+              >
+                5m live
+              </button>
+            </div>
             <span className={styles.live}>
               <i className={styles.liveDot} />
               LIVE
             </span>
           </div>
         </header>
+
         <main className={styles.main}>
           <div className={styles.stage} ref={stageRef}>
-            <canvas ref={canvasRef} className={`${styles.canvas} ${dragging ? styles.dragging : ""}`} />
+            <canvas
+              ref={canvasRef}
+              className={`${styles.canvas} ${dragging ? styles.dragging : ""}`}
+            />
             <div className={styles.kpis}>
               <div className={styles.kpi}>
                 <div className={styles.kpiLabel}>Active now</div>
@@ -520,12 +520,23 @@ export function LiveAnalyticsView({
                 </div>
               </div>
             </div>
+
             <div className={styles.stageFooter}>
               <div className={styles.controls}>
-                <button aria-pressed={!spin} onClick={() => setSpin((s) => !s)}>
+                <button
+                  type="button"
+                  className={styles.ctrlBtn}
+                  aria-pressed={!spin}
+                  onClick={() => setSpin((s) => !s)}
+                >
                   {spin ? "Pause rotation" : "Resume rotation"}
                 </button>
-                <button aria-pressed={!showArcs} onClick={() => setShowArcs((s) => !s)}>
+                <button
+                  type="button"
+                  className={styles.ctrlBtn}
+                  aria-pressed={!showArcs}
+                  onClick={() => setShowArcs((s) => !s)}
+                >
                   {showArcs ? "Hide arcs" : "Show arcs"}
                 </button>
               </div>
@@ -533,14 +544,22 @@ export function LiveAnalyticsView({
             </div>
             <div ref={tipRef} className={styles.tip} />
           </div>
+
           <aside className={styles.aside}>
             <div className={styles.tabs}>
               {(["countries", "pages", "referrers", "devices"] as const).map((t) => (
-                <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+                <button
+                  key={t}
+                  type="button"
+                  className={styles.tabBtn}
+                  aria-pressed={tab === t}
+                  onClick={() => setTab(t)}
+                >
                   {t[0].toUpperCase() + t.slice(1)}
                 </button>
               ))}
             </div>
+
             <div className={styles.sec}>
               <h3>{secTitle[tab]}</h3>
               {items.length === 0 ? (
@@ -551,17 +570,21 @@ export function LiveAnalyticsView({
                     <span className={styles.rowKey}>{k}</span>
                     <span className={styles.rowNum}>{v.toLocaleString("en-US")}</span>
                     <span className={styles.rowBar}>
-                      <i className={styles.rowBarFill} style={{ width: `${((v / max) * 100).toFixed(0)}%` }} />
+                      <i
+                        className={styles.rowBarFill}
+                        style={{ width: `${((v / max) * 100).toFixed(0)}%` }}
+                      />
                     </span>
                   </div>
                 ))
               )}
             </div>
+
             <div className={styles.feed}>
               <h3>Live sessions</h3>
               <ul className={styles.feedList}>
                 {data.recent.length === 0 ? (
-                  <p className={styles.empty}>No sessions yet.</p>
+                  <li className={styles.empty}>No sessions yet.</li>
                 ) : (
                   data.recent.slice(0, 13).map((r, i) => (
                     <li key={i} className={styles.feedItem}>
@@ -570,7 +593,9 @@ export function LiveAnalyticsView({
                         {locationLabel(r)}
                         <em className={styles.feedPath}>{r.path ?? "—"}</em>
                       </span>
-                      <span className={styles.feedTime}>{secondsAgoLabel(r.secondsAgo + Math.max(0, elapsedSinceFetch))}</span>
+                      <span className={styles.feedTime}>
+                        {secondsAgoLabel(r.secondsAgo + Math.max(0, elapsedSinceFetch))}
+                      </span>
                     </li>
                   ))
                 )}

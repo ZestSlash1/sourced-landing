@@ -1,0 +1,462 @@
+/* ==========================================================================
+   Wave 2A — Admin Command Overview, Mini Globe Card & Drops Table Styles
+   Uses --adm-* tokens from ./admin-v2.css
+   ========================================================================== */
+
+.bentoStrip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(300px, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+  align-items: stretch;
+}
+
+.kpiBentoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  height: 100%;
+}
+
+.kpiCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kpiQuickLink {
+  font-family: var(--adm-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--adm-amber);
+  text-decoration: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--adm-amber-bg);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  transition: background var(--adm-t), border-color var(--adm-t);
+}
+
+.kpiQuickLink:hover {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+/* ── Live Global Pulse Mini-Card ────────────────────────────────────────── */
+.globeCard {
+  position: relative;
+  min-height: 220px;
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-r-lg);
+  box-shadow: var(--adm-specular);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  transition: border-color var(--adm-t);
+}
+
+.globeCard:hover {
+  border-color: var(--adm-border-strong);
+}
+
+.globeAmbient {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 62% 52%,
+    rgba(124, 58, 237, 0.14) 0%,
+    rgba(16, 185, 129, 0.05) 38%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.globeHeader {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.globeTitleGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.globeTitle {
+  font-family: var(--adm-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--adm-text-2);
+}
+
+.globeMapLink {
+  font-family: var(--adm-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--adm-violet-soft);
+  text-decoration: none;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(167, 139, 250, 0.22);
+  background: rgba(124, 58, 237, 0.08);
+  transition: background var(--adm-t), border-color var(--adm-t), color var(--adm-t);
+  white-space: nowrap;
+}
+
+.globeMapLink:hover {
+  background: rgba(124, 58, 237, 0.18);
+  border-color: rgba(167, 139, 250, 0.42);
+  color: var(--adm-text);
+}
+
+.globeStage {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 126px;
+  margin: 4px -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.globeCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.globeCanvas.isDragging {
+  cursor: grabbing;
+}
+
+.globeTooltip {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  transform: translate(-50%, -115%);
+  background: rgba(11, 12, 18, 0.94);
+  border: 1px solid var(--adm-border-strong);
+  border-radius: var(--adm-r-sm);
+  padding: 5px 8px;
+  font-family: var(--adm-font-mono);
+  font-size: 10.5px;
+  color: var(--adm-text);
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+
+.globeFooter {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--adm-border);
+}
+
+.globeCountWrap {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.globeCount {
+  font-family: var(--adm-font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--adm-text);
+}
+
+.globeStatusText {
+  font-family: var(--adm-font-mono);
+  font-size: 11px;
+  color: var(--adm-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.globePills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.globeCountryPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 5px;
+  background: var(--adm-elevated);
+  border: 1px solid var(--adm-border);
+  font-family: var(--adm-font-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--adm-text-2);
+}
+
+.globeCountryPill.isActive {
+  border-color: rgba(16, 185, 129, 0.3);
+  background: var(--adm-emerald-bg);
+  color: #34D399;
+}
+
+/* ── Drops Directory Toolbar & Table Enhancements ───────────────────────── */
+.toolbarStack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.toolbarRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.toolbarGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.searchWrap {
+  position: relative;
+  min-width: 240px;
+  flex: 1;
+  max-width: 360px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--adm-text-3);
+  pointer-events: none;
+  display: inline-flex;
+}
+
+.searchInput {
+  width: 100%;
+  padding-left: 30px;
+  padding-right: 28px;
+}
+
+.searchClear {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--adm-text-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 12px;
+  transition: color var(--adm-t), background var(--adm-t);
+}
+
+.searchClear:hover {
+  color: var(--adm-text);
+  background: var(--adm-elevated);
+}
+
+.featuredFilterBtn {
+  gap: 5px;
+}
+
+.featuredFilterBtn.isOn {
+  background: var(--adm-amber-bg);
+  border-color: rgba(245, 158, 11, 0.38);
+  color: #FBBF24;
+}
+
+.starBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--adm-r-sm);
+  border: 1px solid var(--adm-border);
+  background: transparent;
+  color: var(--adm-text-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--adm-t), border-color var(--adm-t), color var(--adm-t);
+}
+
+.starBtn:hover:not(:disabled) {
+  background: var(--adm-elevated);
+  border-color: var(--adm-border-strong);
+  color: var(--adm-text-2);
+}
+
+.starBtn.isFeatured {
+  background: var(--adm-amber-bg);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #FBBF24;
+}
+
+.starBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dropCell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 220px;
+}
+
+.dropTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.dropTitleLink {
+  font-weight: 550;
+  font-size: 13.5px;
+  color: var(--adm-text);
+  text-decoration: none;
+  line-height: 1.3;
+  transition: color var(--adm-t);
+}
+
+.dropTitleLink:hover {
+  color: var(--adm-violet-soft);
+}
+
+.dropSub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--adm-text-3);
+}
+
+.demandCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.demandValue {
+  min-width: 24px;
+  font-family: var(--adm-font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--adm-text);
+}
+
+.demandTrack {
+  width: 56px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.demandFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--adm-violet), var(--adm-violet-soft));
+  transition: width 200ms var(--adm-ease);
+}
+
+.demandFillHigh {
+  background: linear-gradient(90deg, #059669, var(--adm-emerald));
+}
+
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  opacity: 0.72;
+  transition: opacity var(--adm-t);
+}
+
+.tableRow:hover .rowActions,
+.tableRow:focus-within .rowActions {
+  opacity: 1;
+}
+
+.emptyState {
+  padding: 44px 20px;
+  text-align: center;
+  color: var(--adm-text-2);
+}
+
+.errorBanner {
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--adm-r-md);
+  background: var(--adm-rose-bg);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+  color: #FDA4AF;
+  font-size: 13px;
+}
+
+@media (hover: none) {
+  .rowActions {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 1024px) {
+  .bentoStrip {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 540px) {
+  .kpiBentoGrid {
+    grid-template-columns: 1fr;
+  }
+}

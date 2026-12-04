@@ -15,8 +15,8 @@ export default async function EditIdeaPage({ params }: { params: { id: string } 
   }
   if (check.ok === false) {
     return (
-      <AdminShell active="/admin">
-        <p>Signed in, but this account isn&apos;t an admin.</p>
+      <AdminShell active="/admin" pageTitle="Drop Studio">
+        <p className="adm-muted">Signed in, but this account isn&apos;t an admin.</p>
       </AdminShell>
     );
   }
@@ -25,7 +25,7 @@ export default async function EditIdeaPage({ params }: { params: { id: string } 
   if (!idea) notFound();
 
   return (
-    <AdminShell active="/admin">
+    <AdminShell active="/admin" pageTitle={idea.title}>
       <IdeaEditForm idea={idea} />
     </AdminShell>
   );

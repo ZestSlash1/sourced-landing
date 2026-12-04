@@ -19,7 +19,7 @@ export interface RadialRingsChartProps {
   onTimeframeClick?: () => void;
 }
 
-const DEFAULT_RING_COLORS = ["#A3E635", "#38BDF8", "#A78BFA", "#F472B6", "#FBBF24"];
+const DEFAULT_RING_COLORS = ["#7C3AED", "#10B981", "#38BDF8", "#A78BFA", "#F59E0B"];
 
 export function RadialRingsChart({
   title,
@@ -47,11 +47,11 @@ export function RadialRingsChart({
   return (
     <div
       style={{
-        background: "var(--surface, #10121A)",
-        border: "1px solid var(--line, rgba(255, 255, 255, 0.08))",
-        borderRadius: 20,
-        padding: "20px 22px",
-        boxShadow: "0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05)",
+        background: "var(--adm-surface, #0F1118)",
+        border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.07))",
+        borderRadius: 12,
+        padding: "18px 20px",
+        boxShadow: "0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04)",
         display: "flex",
         flexDirection: "column",
         gap: 16,
@@ -82,7 +82,7 @@ export function RadialRingsChart({
                 style={{
                   fontSize: 11.5,
                   fontWeight: 600,
-                  color: deltaPositive ? "#A3E635" : "#FB7185",
+                  color: deltaPositive ? "#10B981" : "#F43F5E",
                   fontVariantNumeric: "tabular-nums",
                 }}
               >

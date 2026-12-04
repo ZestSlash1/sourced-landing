@@ -34,6 +34,7 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rightTab, setRightTab] = useState<"roi" | "vault">("roi");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [pulseFeedback, setPulseFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,9 +83,6 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
     }
   }
 
-  const { config, runtime, recentPacks, workerOnline, telegramConfigured } = snap;
-  const [pulseFeedback, setPulseFeedback] = useState<string | null>(null);
-
   async function sendPulse() {
     setBusyKey("pulse");
     setErrorMsg(null);
@@ -95,7 +93,10 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "send_pulse" }),
       });
-      const json = (await res.json().catch(() => ({}))) as TeamSnapshot & { pulseSent?: boolean; error?: string };
+      const json = (await res.json().catch(() => ({}))) as TeamSnapshot & {
+        pulseSent?: boolean;
+        error?: string;
+      };
       if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
       setSnap(json);
       setPulseFeedback(json.pulseSent ? "Pulse sent ✓" : "Telegram not configured");
@@ -107,46 +108,68 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
     }
   }
 
+  const { config, runtime, recentPacks, workerOnline, telegramConfigured } = snap;
+  const activeAgent = AGENT_ROSTER.find((a) => runtime.agents[a.id]?.status === "working");
+  const activeRt = activeAgent ? runtime.agents[activeAgent.id] : null;
+  const enabledCount = AGENT_ROSTER.filter((a) => config.agents[a.id]?.enabled).length;
+  const activePct = Math.round((enabledCount / AGENT_ROSTER.length) * 100);
+
+  const handleCrewCommand = (cmd: string) => {
+    const lower = cmd.toLowerCase();
+    if (lower.includes("pulse")) {
+      void sendPulse();
+      return;
+    }
+    if (lower.includes("pause")) {
+      void mutateTeam("autopilot", { action: "set_autopilot", enabled: false });
+      return;
+    }
+    if (lower.includes("resume") || lower.includes("start autopilot")) {
+      void mutateTeam("autopilot", { action: "set_autopilot", enabled: true });
+      return;
+    }
+    const matchedAgent = AGENT_ROSTER.find((a) => lower.includes(a.id));
+    const targetId: AgentId = matchedAgent?.id ?? "scout";
+    void mutateTeam(`run-${targetId}`, { action: "run_now", agentId: targetId });
+  };
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-      {/* Header & Telemetry Bar */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          gap: 16,
-          flexWrap: "wrap",
-        }}
-      >
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      {/* Page Header */}
+      <div className="adm-page-header" style={{ marginBottom: 0 }}>
         <div>
-          <h1 className="display" style={{ fontSize: 26, fontWeight: 700, margin: 0, letterSpacing: "-0.015em" }}>
-            Autonomous Crew
-          </h1>
-          <p className="mono" style={{ fontSize: 12, color: "var(--ink-soft)", marginTop: 4 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <h1 className="adm-page-title">Autonomous Crew</h1>
+            <span className={`adm-badge ${workerOnline ? "adm-badge-emerald" : "adm-badge-rose"}`}>
+              <span
+                className={`adm-dot ${workerOnline ? "adm-dot-emerald is-pulsing" : "adm-dot-rose"}`}
+                aria-hidden="true"
+              />
+              {workerOnline ? `Falcon Online (${formatAge(runtime.workerHeartbeatAt)})` : "Falcon Offline"}
+            </span>
+          </div>
+          <p className="adm-page-sub adm-mono" style={{ fontSize: 12 }}>
             6-agent intelligence loop · Falcon local compute + Rust clustering
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <div className="adm-page-actions">
           <button
             type="button"
-            className="admin-btn admin-btn-ghost"
+            className="adm-btn adm-btn-sm adm-btn-ghost"
             disabled={busyKey === "pulse" || !telegramConfigured}
             onClick={sendPulse}
-            style={{ fontSize: 12, padding: "8px 14px" }}
           >
             {busyKey === "pulse" ? "Sending…" : pulseFeedback ?? "Send Telegram Pulse"}
           </button>
 
           <div
+            className="adm-card-tight"
             style={{
+              padding: "4px 10px",
+              borderRadius: "var(--adm-r-md)",
               display: "inline-flex",
               alignItems: "center",
-              padding: "5px 12px",
-              borderRadius: 12,
-              background: "rgba(255, 255, 255, 0.03)",
-              border: "1px solid rgba(255, 255, 255, 0.08)",
             }}
           >
             <TactileSwitch
@@ -164,94 +187,51 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
       </div>
 
       {/* Live Telemetry Chips */}
-      <div
-        className="mono"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          flexWrap: "wrap",
-          fontSize: 11,
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span
-          style={{
-            padding: "4px 10px",
-            borderRadius: "var(--r-chip)",
-            background: workerOnline ? "rgba(16, 185, 129, 0.12)" : "rgba(255, 51, 102, 0.12)",
-            border: `1px solid ${workerOnline ? "rgba(16, 185, 129, 0.3)" : "rgba(255, 51, 102, 0.3)"}`,
-            color: workerOnline ? "var(--lime)" : "var(--coral-deep)",
-          }}
+          className={`adm-badge ${
+            runtime.ollamaOk ? "adm-badge-emerald" : runtime.ollamaOk === false ? "adm-badge-rose" : "adm-badge-neutral"
+          }`}
         >
-          Falcon Worker: {workerOnline ? `ONLINE (${formatAge(runtime.workerHeartbeatAt)})` : "OFFLINE"}
-        </span>
-        <span
-          style={{
-            padding: "4px 10px",
-            borderRadius: "var(--r-chip)",
-            background: "rgba(22, 24, 36, 0.8)",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
-            color: runtime.ollamaOk ? "var(--lime)" : runtime.ollamaOk === false ? "var(--coral-deep)" : "var(--ink-soft)",
-          }}
-        >
+          <span
+            className={`adm-dot ${
+              runtime.ollamaOk ? "adm-dot-emerald" : runtime.ollamaOk === false ? "adm-dot-rose" : ""
+            }`}
+            aria-hidden="true"
+          />
           Ollama: {runtime.ollamaOk === null ? "UNKNOWN" : runtime.ollamaOk ? "UP" : "DOWN"}
         </span>
-        <span
-          style={{
-            padding: "4px 10px",
-            borderRadius: "var(--r-chip)",
-            background: "rgba(22, 24, 36, 0.8)",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
-            color: runtime.omnirouteOk ? "var(--lime)" : "var(--ink-soft)",
-          }}
-        >
+
+        <span className={`adm-badge ${runtime.omnirouteOk ? "adm-badge-emerald" : "adm-badge-amber"}`}>
+          <span
+            className={`adm-dot ${runtime.omnirouteOk ? "adm-dot-emerald" : "adm-dot-amber"}`}
+            aria-hidden="true"
+          />
           OmniRoute: {runtime.omnirouteOk === null ? "UNKNOWN" : runtime.omnirouteOk ? "UP" : "FALLBACK"}
         </span>
-        <span
-          style={{
-            padding: "4px 10px",
-            borderRadius: "var(--r-chip)",
-            background: telegramConfigured ? "rgba(16, 185, 129, 0.12)" : "rgba(22, 24, 36, 0.8)",
-            border: `1px solid ${telegramConfigured ? "rgba(16, 185, 129, 0.3)" : "rgba(255, 255, 255, 0.08)"}`,
-            color: telegramConfigured ? "var(--lime)" : "var(--ink-soft)",
-          }}
-        >
+
+        <span className={`adm-badge ${telegramConfigured ? "adm-badge-emerald" : "adm-badge-neutral"}`}>
           Telegram: {telegramConfigured ? "CONNECTED" : "NOT SET"}
         </span>
-        <span
-          style={{
-            padding: "4px 10px",
-            borderRadius: "var(--r-chip)",
-            background: "rgba(124, 58, 237, 0.12)",
-            border: "1px solid rgba(124, 58, 237, 0.3)",
-            color: "var(--violet-deep)",
-          }}
-        >
+
+        <span className="adm-badge adm-badge-violet">
           Approved Clusters: {runtime.approvedClusters.length}
         </span>
-        <span
-          style={{
-            padding: "4px 10px",
-            borderRadius: "var(--r-chip)",
-            background: "rgba(22, 24, 36, 0.8)",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
-            color: "var(--ink)",
-          }}
-        >
+
+        <span className="adm-badge adm-badge-neutral">
           Launch Packs: {recentPacks.length}
         </span>
       </div>
 
       {errorMsg && (
         <div
-          className="mono"
+          className="adm-mono"
           style={{
             padding: "10px 14px",
-            borderRadius: "var(--r-md)",
-            background: "rgba(255, 51, 102, 0.12)",
-            border: "1px solid rgba(255, 51, 102, 0.35)",
-            color: "var(--coral-deep)",
+            borderRadius: "var(--adm-r-md)",
+            background: "var(--adm-rose-bg)",
+            border: "1px solid rgba(244, 63, 94, 0.32)",
+            color: "#FDA4AF",
             fontSize: 12,
           }}
         >
@@ -259,54 +239,26 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
         </div>
       )}
 
-      {/* BoardUI Crew Command & Thinking Console */}
-      {(() => {
-        const activeAgent = AGENT_ROSTER.find((a) => runtime.agents[a.id]?.status === "working");
-        const activeRt = activeAgent ? runtime.agents[activeAgent.id] : null;
-        const enabledCount = AGENT_ROSTER.filter((a) => config.agents[a.id]?.enabled).length;
-        const activePct = Math.round((enabledCount / AGENT_ROSTER.length) * 100);
-
-        const handleCrewCommand = (cmd: string) => {
-          const lower = cmd.toLowerCase();
-          if (lower.includes("pulse")) {
-            void sendPulse();
-            return;
-          }
-          if (lower.includes("pause")) {
-            void mutateTeam("autopilot", { action: "set_autopilot", enabled: false });
-            return;
-          }
-          if (lower.includes("resume") || lower.includes("start autopilot")) {
-            void mutateTeam("autopilot", { action: "set_autopilot", enabled: true });
-            return;
-          }
-          const matchedAgent = AGENT_ROSTER.find((a) => lower.includes(a.id));
-          const targetId: AgentId = matchedAgent?.id ?? "scout";
-          void mutateTeam(`run-${targetId}`, { action: "run_now", agentId: targetId });
-        };
-
-        return (
-          <AgentPromptComposer
-            initialPrompt={
-              activeAgent
-                ? `${activeAgent.name} is currently processing: ${activeRt?.lastSummary ?? "running autonomous loop"}`
-                : "Monitor signal ingestion, run clustering arbiter, and queue top drops."
-            }
-            placeholder="Dispatch crew command (e.g. 'run scout', 'run architect', 'send pulse')..."
-            modelLabel={runtime.omnirouteOk ? "Gemini 3.1 Pro" : "Ollama Local"}
-            branchLabel="main"
-            workspaceLabel="falcon-crew"
-            modeLabel={config.autopilotEnabled ? "Autopilot" : "Manual"}
-            contextPercent={activePct}
-            thinkingDurationLabel={
-              activeRt?.lastDurationMs ? formatDuration(activeRt.lastDurationMs) : "live"
-            }
-            isThinking={Boolean(activeAgent) || busyKey !== null}
-            quickPrompts={["Run scout", "Run triage", "Run architect", "Send pulse"]}
-            onSubmit={handleCrewCommand}
-          />
-        );
-      })()}
+      {/* Crew Command & Thinking Console */}
+      <AgentPromptComposer
+        initialPrompt={
+          activeAgent
+            ? `${activeAgent.name} is currently processing: ${activeRt?.lastSummary ?? "running autonomous loop"}`
+            : "Monitor signal ingestion, run clustering arbiter, and queue top drops."
+        }
+        placeholder="Dispatch crew command (e.g. 'run scout', 'run architect', 'send pulse')..."
+        modelLabel={runtime.omnirouteOk ? "Gemini 3.1 Pro" : "Ollama Local"}
+        branchLabel="main"
+        workspaceLabel="falcon-crew"
+        modeLabel={config.autopilotEnabled ? "Autopilot" : "Manual"}
+        contextPercent={activePct}
+        thinkingDurationLabel={
+          activeRt?.lastDurationMs ? formatDuration(activeRt.lastDurationMs) : "live"
+        }
+        isThinking={Boolean(activeAgent) || busyKey !== null}
+        quickPrompts={["Run scout", "Run triage", "Run architect", "Send pulse"]}
+        onSubmit={handleCrewCommand}
+      />
 
       {/* 6-Agent Roster Grid */}
       <div
@@ -320,56 +272,75 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
           const cfg = config.agents[meta.id];
           const rt = runtime.agents[meta.id];
           const isQueued = Boolean(config.runNowRequests[meta.id]);
-          const badgeLabel = rt.status === "working" ? "WORKING" : isQueued ? "QUEUED" : rt.status.toUpperCase();
-          const badgeColor =
-            rt.status === "working"
-              ? "var(--violet-deep)"
-              : isQueued
-                ? "var(--sky)"
-                : rt.status === "error"
-                  ? "var(--coral-deep)"
-                  : "var(--lime)";
+          const isWorking = rt.status === "working";
+          const isError = rt.status === "error";
+
+          const badgeLabel = isWorking
+            ? "WORKING"
+            : isQueued
+              ? "QUEUED"
+              : rt.status.toUpperCase();
+
+          const badgeClass = isWorking
+            ? "adm-badge-violet"
+            : isQueued
+              ? "adm-badge-amber"
+              : isError
+                ? "adm-badge-rose"
+                : cfg.enabled
+                  ? "adm-badge-emerald"
+                  : "adm-badge-neutral";
+
+          const dotClass = isWorking
+            ? "adm-dot-violet is-pulsing"
+            : isQueued
+              ? "adm-dot-amber is-pulsing"
+              : isError
+                ? "adm-dot-rose"
+                : cfg.enabled
+                  ? "adm-dot-emerald is-pulsing"
+                  : "";
 
           return (
             <div
               key={meta.id}
+              className="adm-card"
               style={{
-                background: "linear-gradient(180deg, rgba(22, 24, 36, 0.92) 0%, rgba(16, 18, 26, 0.96) 100%)",
-                border: `1px solid ${rt.status === "working" ? "rgba(124, 58, 237, 0.55)" : "rgba(255, 255, 255, 0.08)"}`,
-                borderRadius: "var(--r-xl)",
-                padding: "16px 18px",
                 display: "flex",
                 flexDirection: "column",
                 gap: 12,
+                borderColor: isWorking ? "rgba(167, 139, 250, 0.4)" : undefined,
               }}
             >
-              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  justifyContent: "space-between",
+                  gap: 10,
+                }}
+              >
                 <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span className="display" style={{ fontSize: 16, fontWeight: 700 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <span className="adm-display" style={{ fontSize: 15.5, fontWeight: 600 }}>
                       {meta.name}
                     </span>
-                    <span
-                      className="mono"
-                      style={{
-                        fontSize: 10,
-                        padding: "2px 7px",
-                        borderRadius: "var(--r-chip)",
-                        border: "1px solid rgba(255, 255, 255, 0.12)",
-                        color: badgeColor,
-                      }}
-                    >
+                    <span className={`adm-badge ${badgeClass}`}>
+                      <span className={`adm-dot ${dotClass}`} aria-hidden="true" />
                       {badgeLabel}
                     </span>
                   </div>
-                  <div className="mono" style={{ fontSize: 11, color: "var(--violet-deep)", marginTop: 2 }}>
+                  <div
+                    className="adm-mono"
+                    style={{ fontSize: 11, color: "var(--adm-violet-soft)", marginTop: 3 }}
+                  >
                     {meta.role}
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  className="admin-btn admin-btn-ghost"
+                  className="adm-btn adm-btn-sm adm-btn-ghost"
                   disabled={busyKey === `toggle:${meta.id}`}
                   onClick={() =>
                     mutateTeam(`toggle:${meta.id}`, {
@@ -379,30 +350,28 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
                     })
                   }
                   style={{
-                    fontSize: 11,
-                    padding: "4px 10px",
-                    color: cfg.enabled ? "var(--lime)" : "var(--ink-soft)",
-                    borderColor: cfg.enabled ? "rgba(16, 185, 129, 0.35)" : "rgba(255, 255, 255, 0.1)",
+                    color: cfg.enabled ? "#34D399" : "var(--adm-text-3)",
+                    borderColor: cfg.enabled ? "rgba(16, 185, 129, 0.28)" : undefined,
                   }}
                 >
                   {cfg.enabled ? "Enabled" : "Disabled"}
                 </button>
               </div>
 
-              <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.45, color: "var(--ink-soft)" }}>
+              <p className="adm-muted" style={{ margin: 0, fontSize: 12.5, lineHeight: 1.48 }}>
                 {meta.description}
               </p>
 
               <div
-                className="mono"
+                className="adm-mono adm-subtle"
                 style={{
                   fontSize: 11,
-                  color: "var(--ink-soft)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
                   gap: 8,
-                  fontVariantNumeric: "tabular-nums",
+                  paddingTop: 8,
+                  borderTop: "1px solid var(--adm-border)",
                 }}
               >
                 <span>
@@ -413,14 +382,16 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
 
               {(rt.lastError || rt.lastSummary) && (
                 <div
-                  className="mono"
+                  className="adm-mono"
                   style={{
                     fontSize: 11,
                     padding: "8px 10px",
-                    borderRadius: "var(--r-md)",
-                    background: rt.lastError ? "rgba(255, 51, 102, 0.08)" : "rgba(8, 9, 14, 0.7)",
-                    border: `1px solid ${rt.lastError ? "rgba(255, 51, 102, 0.25)" : "rgba(255, 255, 255, 0.06)"}`,
-                    color: rt.lastError ? "var(--coral-deep)" : "var(--ink)",
+                    borderRadius: "var(--adm-r-sm)",
+                    background: rt.lastError ? "var(--adm-rose-bg)" : "var(--adm-rail)",
+                    border: `1px solid ${
+                      rt.lastError ? "rgba(244, 63, 94, 0.28)" : "var(--adm-border)"
+                    }`,
+                    color: rt.lastError ? "#FDA4AF" : "var(--adm-text-2)",
                     lineHeight: 1.4,
                   }}
                 >
@@ -428,11 +399,23 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
                 </div>
               )}
 
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: "auto" }}>
-                <label className="mono" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, color: "var(--ink-soft)" }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                  marginTop: "auto",
+                }}
+              >
+                <label
+                  className="adm-mono adm-muted"
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11 }}
+                >
                   Cadence
                   <select
                     aria-label={`${meta.name} cadence`}
+                    className="adm-select adm-mono"
                     value={cfg.intervalSec}
                     disabled={busyKey === `interval:${meta.id}`}
                     onChange={(e) =>
@@ -442,14 +425,7 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
                         intervalSec: Number(e.target.value),
                       })
                     }
-                    style={{
-                      background: "#08090E",
-                      color: "var(--ink)",
-                      border: "1px solid rgba(255, 255, 255, 0.14)",
-                      borderRadius: "var(--r-sm)",
-                      padding: "3px 6px",
-                      fontSize: 11,
-                    }}
+                    style={{ height: 26, fontSize: 11, padding: "0 6px" }}
                   >
                     {INTERVAL_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -461,12 +437,13 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
 
                 <button
                   type="button"
-                  className="admin-btn admin-btn-ghost"
-                  disabled={busyKey === `run:${meta.id}` || rt.status === "working" || isQueued}
-                  onClick={() => mutateTeam(`run:${meta.id}`, { action: "run_now", agentId: meta.id })}
-                  style={{ fontSize: 11.5, padding: "5px 12px" }}
+                  className="adm-btn adm-btn-sm adm-btn-ghost"
+                  disabled={busyKey === `run:${meta.id}` || isWorking || isQueued}
+                  onClick={() =>
+                    mutateTeam(`run:${meta.id}`, { action: "run_now", agentId: meta.id })
+                  }
                 >
-                  {rt.status === "working" ? "Working…" : isQueued ? "Queued…" : "Run Now"}
+                  {isWorking ? "Working…" : isQueued ? "Queued…" : "Run Now"}
                 </button>
               </div>
             </div>
@@ -484,104 +461,77 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
         }}
       >
         {/* Left: Activity Feed */}
-        <div
-          style={{
-            background: "rgba(16, 18, 26, 0.92)",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
-            borderRadius: "var(--r-xl)",
-            padding: 18,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-            <h2 className="display" style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>
-              Activity Feed
-            </h2>
-            <span className="mono" style={{ fontSize: 11, color: "var(--ink-soft)" }}>
-              Latest {runtime.activityLog.length} events
+        <section className="adm-card">
+          <div className="adm-panel-header">
+            <h2 className="adm-panel-title">Activity Feed</h2>
+            <span className="adm-badge adm-badge-neutral">
+              {runtime.activityLog.length} events
             </span>
           </div>
 
           {runtime.activityLog.length === 0 ? (
-            <p className="mono" style={{ fontSize: 12, color: "var(--ink-soft)", margin: 0 }}>
+            <p className="adm-mono adm-muted" style={{ fontSize: 12, margin: 0 }}>
               No crew activity recorded yet. Start `npm run worker` on falcon or click Run Now.
             </p>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 420, overflowY: "auto" }}>
-              {runtime.activityLog.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="mono"
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: "var(--r-md)",
-                    background: "rgba(8, 9, 14, 0.7)",
-                    border: "1px solid rgba(255, 255, 255, 0.06)",
-                    fontSize: 11,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 3,
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <span
-                      style={{
-                        color:
-                          entry.level === "error"
-                            ? "var(--coral-deep)"
-                            : entry.level === "warn"
-                              ? "#F59E0B"
-                              : "var(--violet-deep)",
-                        fontWeight: 700,
-                      }}
-                    >
-                      [{entry.agentId}]
-                    </span>
-                    <span style={{ color: "var(--ink-soft)", fontVariantNumeric: "tabular-nums" }}>
-                      {formatAge(entry.ts)}
-                      {entry.durationMs !== undefined ? ` · ${formatDuration(entry.durationMs)}` : ""}
-                    </span>
+            <div style={{ display: "flex", flexDirection: "column", maxHeight: 420, overflowY: "auto" }}>
+              {runtime.activityLog.map((entry) => {
+                const badgeClass =
+                  entry.level === "error"
+                    ? "adm-badge-rose"
+                    : entry.level === "warn"
+                      ? "adm-badge-amber"
+                      : "adm-badge-violet";
+
+                return (
+                  <div
+                    key={entry.id}
+                    className="adm-mono"
+                    style={{
+                      padding: "9px 2px",
+                      borderBottom: "1px solid var(--adm-border)",
+                      fontSize: 11.5,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 4,
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      <span className={`adm-badge ${badgeClass}`}>{entry.agentId}</span>
+                      <span className="adm-subtle" style={{ fontSize: 11 }}>
+                        {formatAge(entry.ts)}
+                        {entry.durationMs !== undefined ? ` · ${formatDuration(entry.durationMs)}` : ""}
+                      </span>
+                    </div>
+                    <div style={{ color: "var(--adm-text)", lineHeight: 1.45 }}>
+                      {entry.summary}
+                    </div>
                   </div>
-                  <div style={{ color: "var(--ink)", lineHeight: 1.4 }}>{entry.summary}</div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
-        </div>
+        </section>
 
         {/* Right: Source ROI / Launch Vault */}
-        <div
-          style={{
-            background: "rgba(16, 18, 26, 0.92)",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
-            borderRadius: "var(--r-xl)",
-            padding: 18,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 14 }}>
-            <div style={{ display: "flex", gap: 6 }}>
+        <section className="adm-card">
+          <div className="adm-panel-header">
+            <div className="adm-segmented" role="tablist" aria-label="Intelligence panels">
               <button
                 type="button"
-                className="admin-btn admin-btn-ghost"
+                role="tab"
+                aria-selected={rightTab === "roi"}
+                className={`adm-segmented-btn ${rightTab === "roi" ? "is-active" : ""}`}
                 onClick={() => setRightTab("roi")}
-                style={{
-                  fontSize: 12,
-                  padding: "5px 12px",
-                  borderColor: rightTab === "roi" ? "rgba(124, 58, 237, 0.5)" : undefined,
-                  color: rightTab === "roi" ? "var(--violet-deep)" : undefined,
-                }}
               >
                 Source ROI ({runtime.sourceRoi.length})
               </button>
               <button
                 type="button"
-                className="admin-btn admin-btn-ghost"
+                role="tab"
+                aria-selected={rightTab === "vault"}
+                className={`adm-segmented-btn ${rightTab === "vault" ? "is-active" : ""}`}
                 onClick={() => setRightTab("vault")}
-                style={{
-                  fontSize: 12,
-                  padding: "5px 12px",
-                  borderColor: rightTab === "vault" ? "rgba(124, 58, 237, 0.5)" : undefined,
-                  color: rightTab === "vault" ? "var(--violet-deep)" : undefined,
-                }}
               >
                 Launch Vault ({recentPacks.length})
               </button>
@@ -590,43 +540,85 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
 
           {rightTab === "roi" ? (
             runtime.sourceRoi.length === 0 ? (
-              <p className="mono" style={{ fontSize: 12, color: "var(--ink-soft)", margin: 0 }}>
+              <p className="adm-mono adm-muted" style={{ fontSize: 12, margin: 0 }}>
                 Guardian hasn&apos;t computed Source ROI yet. Click Run Now on Guardian.
               </p>
             ) : (
-              <div style={{ overflowX: "auto" }}>
-                <table className="mono" style={{ width: "100%", borderCollapse: "collapse", fontSize: 11.5, fontVariantNumeric: "tabular-nums" }}>
+              <div className="adm-table-wrap">
+                <table className="adm-table">
                   <thead>
-                    <tr style={{ color: "var(--ink-soft)", textAlign: "left", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
-                      <th style={{ padding: "6px 8px" }}>Source</th>
-                      <th style={{ padding: "6px 8px" }}>Signals</th>
-                      <th style={{ padding: "6px 8px" }}>Complaints</th>
-                      <th style={{ padding: "6px 8px" }}>Yield</th>
-                      <th style={{ padding: "6px 8px" }}>Published</th>
-                      <th style={{ padding: "6px 8px" }}>Weight</th>
+                    <tr>
+                      <th>Source</th>
+                      <th>Signals</th>
+                      <th>Complaints</th>
+                      <th>Yield</th>
+                      <th>Published</th>
+                      <th>Weight</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {runtime.sourceRoi.map((row) => (
-                      <tr key={row.source} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-                        <td style={{ padding: "7px 8px", color: "var(--ink)" }}>{row.source}</td>
-                        <td style={{ padding: "7px 8px" }}>{row.rawSignals}</td>
-                        <td style={{ padding: "7px 8px" }}>{row.complaints}</td>
-                        <td style={{ padding: "7px 8px", color: row.complaintYieldPct >= 25 ? "var(--lime)" : "var(--ink-soft)" }}>
-                          {row.complaintYieldPct}%
-                        </td>
-                        <td style={{ padding: "7px 8px", color: row.publishedDrops > 0 ? "var(--violet-deep)" : "var(--ink-soft)" }}>
-                          {row.publishedDrops}
-                        </td>
-                        <td style={{ padding: "7px 8px" }}>{row.priorityWeight.toFixed(1)}x</td>
-                      </tr>
-                    ))}
+                    {runtime.sourceRoi.map((row) => {
+                      const yieldPct = Math.max(0, Math.min(100, row.complaintYieldPct));
+                      const barColor = yieldPct >= 25 ? "#10B981" : "#7C3AED";
+
+                      return (
+                        <tr key={row.source}>
+                          <td className="adm-mono" style={{ fontWeight: 600 }}>
+                            {row.source}
+                          </td>
+                          <td className="adm-mono adm-muted">{row.rawSignals}</td>
+                          <td className="adm-mono adm-muted">{row.complaints}</td>
+                          <td className="adm-mono" style={{ minWidth: 96 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                              <span
+                                style={{
+                                  color: yieldPct >= 25 ? "#34D399" : "var(--adm-text-2)",
+                                  minWidth: 34,
+                                }}
+                              >
+                                {row.complaintYieldPct}%
+                              </span>
+                              <div
+                                style={{
+                                  flex: 1,
+                                  height: 4,
+                                  borderRadius: 999,
+                                  background: "rgba(255, 255, 255, 0.06)",
+                                  overflow: "hidden",
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    width: `${yieldPct}%`,
+                                    height: "100%",
+                                    borderRadius: 999,
+                                    background: barColor,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          </td>
+                          <td
+                            className="adm-mono"
+                            style={{
+                              color:
+                                row.publishedDrops > 0
+                                  ? "var(--adm-violet-soft)"
+                                  : "var(--adm-text-3)",
+                            }}
+                          >
+                            {row.publishedDrops}
+                          </td>
+                          <td className="adm-mono">{row.priorityWeight.toFixed(1)}x</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             )
           ) : recentPacks.length === 0 ? (
-            <p className="mono" style={{ fontSize: 12, color: "var(--ink-soft)", margin: 0 }}>
+            <p className="adm-mono adm-muted" style={{ fontSize: 12, margin: 0 }}>
               No launch packs stockpiled yet. Run Distributor to generate packs for published drops.
             </p>
           ) : (
@@ -634,41 +626,36 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
               {recentPacks.map((pack) => (
                 <div
                   key={pack.ideaId}
+                  className="adm-card-tight"
                   style={{
-                    padding: 12,
-                    borderRadius: "var(--r-md)",
-                    background: "rgba(8, 9, 14, 0.7)",
-                    border: "1px solid rgba(255, 255, 255, 0.06)",
+                    background: "var(--adm-rail)",
                     display: "flex",
                     flexDirection: "column",
                     gap: 8,
                   }}
                 >
-                  <div style={{ fontSize: 13, fontWeight: 700 }}>{pack.title}</div>
-                  <div className="mono" style={{ fontSize: 11, color: "var(--ink-soft)", lineHeight: 1.4 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 600 }}>{pack.title}</div>
+                  <div className="adm-mono adm-muted" style={{ fontSize: 11.5, lineHeight: 1.45 }}>
                     {pack.shortHook}
                   </div>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     <button
                       type="button"
-                      className="admin-btn admin-btn-ghost"
-                      style={{ fontSize: 11, padding: "4px 10px" }}
+                      className="adm-btn adm-btn-sm adm-btn-ghost"
                       onClick={() => copyText(`x:${pack.ideaId}`, pack.xThread.join("\n\n---\n\n"))}
                     >
                       {copiedId === `x:${pack.ideaId}` ? "Copied ✓" : "Copy X Thread"}
                     </button>
                     <button
                       type="button"
-                      className="admin-btn admin-btn-ghost"
-                      style={{ fontSize: 11, padding: "4px 10px" }}
+                      className="adm-btn adm-btn-sm adm-btn-ghost"
                       onClick={() => copyText(`bsky:${pack.ideaId}`, pack.blueskyPost)}
                     >
                       {copiedId === `bsky:${pack.ideaId}` ? "Copied ✓" : "Copy Bluesky"}
                     </button>
                     <button
                       type="button"
-                      className="admin-btn admin-btn-ghost"
-                      style={{ fontSize: 11, padding: "4px 10px" }}
+                      className="adm-btn adm-btn-sm adm-btn-ghost"
                       onClick={() => copyText(`nl:${pack.ideaId}`, pack.newsletterBlurb)}
                     >
                       {copiedId === `nl:${pack.ideaId}` ? "Copied ✓" : "Copy Newsletter"}
@@ -678,7 +665,7 @@ export default function TeamConsole({ initial }: { initial: TeamSnapshot }) {
               ))}
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

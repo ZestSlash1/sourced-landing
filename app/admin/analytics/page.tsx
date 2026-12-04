@@ -8,7 +8,13 @@ import { listRecentPipelineRuns } from "@/lib/ingest/pipeline-runs-repository";
 import AdminShell from "../admin-shell";
 import { StatCard } from "./stat-card";
 import { BoardAnalyticsOverview } from "./board-overview";
-import { StatGrid, BreakdownGrid, BreakdownCard, PipelineTableCard, ProviderMixCard } from "./analytics-client";
+import {
+  StatGrid,
+  BreakdownGrid,
+  BreakdownCard,
+  PipelineTableCard,
+  ProviderMixCard,
+} from "./analytics-client";
 
 const LiveAnalyticsView = nextDynamic(
   () => import("./live-analytics-view").then((m) => m.LiveAnalyticsView),
@@ -16,14 +22,12 @@ const LiveAnalyticsView = nextDynamic(
     ssr: false,
     loading: () => (
       <div
-        className="admin-card"
+        className="adm-card adm-mono adm-muted"
         style={{
-          height: 360,
+          height: 620,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "var(--ink-soft)",
-          fontFamily: "'JetBrains Mono', monospace",
           fontSize: 12,
         }}
       >
@@ -55,41 +59,51 @@ export default async function AnalyticsPage() {
     getLiveAnalytics("24h"),
     listRecentPipelineRuns(10),
   ]);
-  const conversionLabel = summary.conversionRate === null ? "—" : `${summary.conversionRate.toFixed(1)}%`;
+  const conversionLabel =
+    summary.conversionRate === null ? "—" : `${summary.conversionRate.toFixed(1)}%`;
 
   return (
     <AdminShell active="/admin/analytics">
-      <div className="admin-page-head">
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <h1 className="display admin-page-title" style={{ margin: 0 }}>Analytics</h1>
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              fontSize: 11.5,
-              fontWeight: 700,
-              fontFamily: "'JetBrains Mono'",
-              color: "#10B981",
-              background: "rgba(16,185,129,0.12)",
-              padding: "4px 10px",
-              borderRadius: "var(--r-chip)",
-              textTransform: "uppercase",
-              letterSpacing: "0.04em",
-            }}
-          >
-            <span className="admin-live-dot" /> Live Telemetry
-          </span>
+      <div className="adm-page-header">
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <h1 className="adm-page-title">Analytics</h1>
+            <span className="adm-badge adm-badge-emerald">
+              <span className="adm-dot adm-dot-emerald is-pulsing" aria-hidden="true" />
+              Live Telemetry
+            </span>
+          </div>
+          <p className="adm-page-sub adm-mono" style={{ fontSize: 12 }}>
+            Last {summary.windowDays} days · 3D visitor globe, funnel breakdowns &amp; run traces
+          </p>
         </div>
-        <p className="mono admin-page-sub" style={{ marginTop: 6 }}>
-          Last {summary.windowDays} days · real-time 3D visitor globe & event breakdowns
-        </p>
       </div>
 
       <StatGrid>
-        <StatCard icon={Users} accent="violet" label="Unique sessions" value={summary.uniqueSessions.toLocaleString()} />
-        <StatCard icon={UserPlus} accent="sky" label="Signups" value={summary.signups.toLocaleString()} />
-        <StatCard icon={CreditCard} accent="sun" label="Checkouts completed" value={summary.checkoutsCompleted.toLocaleString()} />
-        <StatCard icon={TrendingUp} accent="coral" label="Signup → paid" value={conversionLabel} />
+        <StatCard
+          icon={Users}
+          accent="violet"
+          label="Unique sessions"
+          value={summary.uniqueSessions.toLocaleString()}
+        />
+        <StatCard
+          icon={UserPlus}
+          accent="sky"
+          label="Signups"
+          value={summary.signups.toLocaleString()}
+        />
+        <StatCard
+          icon={CreditCard}
+          accent="sun"
+          label="Checkouts completed"
+          value={summary.checkoutsCompleted.toLocaleString()}
+        />
+        <StatCard
+          icon={TrendingUp}
+          accent="coral"
+          label="Signup → paid"
+          value={conversionLabel}
+        />
       </StatGrid>
 
       <div style={{ marginBottom: 20 }}>

@@ -19,16 +19,16 @@ export interface TactileSwitchProps {
 
 const SWITCH_ACCENTS = {
   violet: {
-    track: "linear-gradient(180deg, #8B5CF6 0%, #6D28D9 100%)",
-    glow: "0 0 18px rgba(139, 92, 246, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35)",
+    track: "linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%)",
+    glow: "0 0 18px rgba(124, 58, 237, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.3)",
   },
   emerald: {
     track: "linear-gradient(180deg, #10B981 0%, #059669 100%)",
-    glow: "0 0 18px rgba(16, 185, 129, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.35)",
+    glow: "0 0 18px rgba(16, 185, 129, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.3)",
   },
   lime: {
-    track: "linear-gradient(180deg, #A3E635 0%, #65A30D 100%)",
-    glow: "0 0 18px rgba(163, 230, 53, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.45)",
+    track: "linear-gradient(180deg, #10B981 0%, #059669 100%)",
+    glow: "0 0 18px rgba(16, 185, 129, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.3)",
   },
 };
 
@@ -165,8 +165,8 @@ export function TactileSegmented<T extends string>({
         gap: 2,
         padding: 3,
         borderRadius: 11,
-        background: "rgba(10, 12, 18, 0.85)",
-        border: "1px solid rgba(255, 255, 255, 0.08)",
+        background: "rgba(11, 13, 20, 0.9)",
+        border: "1px solid rgba(255, 255, 255, 0.07)",
         boxShadow: "inset 0 2px 5px rgba(0, 0, 0, 0.55)",
       }}
     >
@@ -204,7 +204,7 @@ export function TactileSegmented<T extends string>({
                   position: "absolute",
                   inset: 0,
                   borderRadius: 8,
-                  background: "linear-gradient(180deg, #242838 0%, #191C28 100%)",
+                  background: "linear-gradient(180deg, #1E2232 0%, #151822 100%)",
                   border: "1px solid rgba(255, 255, 255, 0.12)",
                   boxShadow:
                     "0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14)",
@@ -358,15 +358,15 @@ export function TactileButton({
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled ? 0.55 : 1,
         border: isPrimary
-          ? "1px solid rgba(167, 139, 250, 0.45)"
-          : "1px solid rgba(255, 255, 255, 0.1)",
+          ? "1px solid rgba(167, 139, 250, 0.4)"
+          : "1px solid rgba(255, 255, 255, 0.07)",
         background: isPrimary
-          ? "linear-gradient(180deg, #8B5CF6 0%, #6D28D9 100%)"
-          : "linear-gradient(180deg, #1E2130 0%, #141722 100%)",
+          ? "linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%)"
+          : "linear-gradient(180deg, #181B27 0%, #0F1118 100%)",
         color: "#FFFFFF",
         boxShadow: isPrimary
-          ? "0 4px 14px rgba(109, 40, 217, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28)"
-          : "0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1)",
+          ? "0 4px 14px rgba(124, 58, 237, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.25)"
+          : "0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06)",
         ...style,
       }}
       {...(rest as Record<string, unknown>)}

@@ -26,15 +26,21 @@ export interface PillBarChartProps<T extends string = string> {
 }
 
 const BAR_GRADIENTS = {
-  lime: "linear-gradient(180deg, #BEF264 0%, #84CC16 100%)",
+  lime: "linear-gradient(180deg, #34D399 0%, #10B981 100%)",
   violet: "linear-gradient(180deg, #A78BFA 0%, #7C3AED 100%)",
   emerald: "linear-gradient(180deg, #34D399 0%, #059669 100%)",
+};
+
+const BAR_GLOWS = {
+  lime: "0 0 14px rgba(16, 185, 129, 0.35)",
+  violet: "0 0 14px rgba(124, 58, 237, 0.38)",
+  emerald: "0 0 14px rgba(16, 185, 129, 0.35)",
 };
 
 export function PillBarChart<T extends string = string>({
   title,
   series,
-  accent = "lime",
+  accent = "violet",
   height = 176,
 }: PillBarChartProps<T>) {
   const [activeKey, setActiveKey] = useState<T>(series[0]?.key);
@@ -55,11 +61,11 @@ export function PillBarChart<T extends string = string>({
   return (
     <div
       style={{
-        background: "var(--surface, #10121A)",
-        border: "1px solid var(--line, rgba(255, 255, 255, 0.08))",
-        borderRadius: 20,
-        padding: "20px 22px",
-        boxShadow: "0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05)",
+        background: "var(--adm-surface, #0F1118)",
+        border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.07))",
+        borderRadius: 12,
+        padding: "18px 20px",
+        boxShadow: "0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04)",
         display: "flex",
         flexDirection: "column",
         gap: 18,
@@ -98,7 +104,7 @@ export function PillBarChart<T extends string = string>({
                 style={{
                   fontSize: 11.5,
                   fontWeight: 600,
-                  color: "#A3E635",
+                  color: accent === "violet" ? "#A78BFA" : "#10B981",
                   fontVariantNumeric: "tabular-nums",
                 }}
               >
@@ -197,7 +203,7 @@ export function PillBarChart<T extends string = string>({
                     borderRadius: 999,
                     background: BAR_GRADIENTS[accent],
                     filter: isHovered ? "brightness(1.12)" : "none",
-                    boxShadow: isHovered ? "0 0 14px rgba(163, 230, 53, 0.35)" : "none",
+                    boxShadow: isHovered ? BAR_GLOWS[accent] : "none",
                     transition: "filter 0.15s ease, box-shadow 0.15s ease",
                   }}
                 />

@@ -65,45 +65,17 @@ function formatAge(iso: string | null): string {
   return `${Math.floor(s / 3600)}h ago`;
 }
 
-const CARD_STYLE: React.CSSProperties = {
-  background: "linear-gradient(180deg, rgba(22, 24, 36, 0.78) 0%, rgba(12, 14, 22, 0.94) 100%)",
-  border: "1px solid rgba(255, 255, 255, 0.08)",
-  borderRadius: "var(--r-lg, 16px)",
-  padding: 18,
-  boxShadow: "0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05)",
-};
-
-const PILL_BADGE = (ok: boolean, label: string): React.ReactNode => (
-  <span
-    className="mono"
-    style={{
-      display: "inline-flex",
-      alignItems: "center",
-      gap: 6,
-      fontSize: 10.5,
-      fontWeight: 600,
-      letterSpacing: "0.06em",
-      textTransform: "uppercase",
-      padding: "3px 9px",
-      borderRadius: 999,
-      background: ok ? "rgba(16, 185, 129, 0.12)" : "rgba(239, 68, 68, 0.12)",
-      border: ok ? "1px solid rgba(16, 185, 129, 0.32)" : "1px solid rgba(239, 68, 68, 0.32)",
-      color: ok ? "#34D399" : "#F87171",
-      whiteSpace: "nowrap",
-    }}
-  >
-    <span
-      style={{
-        width: 6,
-        height: 6,
-        borderRadius: "50%",
-        background: ok ? "#10B981" : "#EF4444",
-        boxShadow: ok ? "0 0 8px #10B981" : "0 0 8px #EF4444",
-      }}
-    />
-    {label}
-  </span>
-);
+function StatusBadge({ ok, label, pulsing = false }: { ok: boolean; label: string; pulsing?: boolean }) {
+  return (
+    <span className={`adm-badge ${ok ? "adm-badge-emerald" : "adm-badge-rose"}`}>
+      <span
+        className={`adm-dot ${ok ? "adm-dot-emerald" : "adm-dot-rose"}${pulsing && ok ? " is-pulsing" : ""}`}
+        aria-hidden="true"
+      />
+      {label}
+    </span>
+  );
+}
 
 export default function OracleConsole({ initial }: { initial: OracleDashboardPayload }) {
   const [data, setData] = useState<OracleDashboardPayload>(initial);
@@ -243,9 +215,9 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
     const usedGb = Number((telemetry.memUsedBytes / 1024 ** 3).toFixed(1));
     const availGb = Number((telemetry.memAvailableBytes / 1024 ** 3).toFixed(1));
     return [
-      { label: `RAM Used (${usedGb}G)`, value: Math.max(1, Math.round(telemetry.memPct)), color: "#A78BFA" },
+      { label: `RAM Used (${usedGb}G)`, value: Math.max(1, Math.round(telemetry.memPct)), color: "#7C3AED" },
       { label: `RAM Free (${availGb}G)`, value: Math.max(1, Math.round(100 - telemetry.memPct)), color: "#38BDF8" },
-      { label: `Disk Used (${telemetry.diskPct}%)`, value: Math.max(1, telemetry.diskPct), color: "#A3E635" },
+      { label: `Disk Used (${telemetry.diskPct}%)`, value: Math.max(1, telemetry.diskPct), color: "#F59E0B" },
       { label: `Docker (${runningDockerCount}/${telemetry.docker.length || 1})`, value: Math.max(1, runningDockerCount * 4), color: "#10B981" },
     ];
   }, [telemetry, runningDockerCount]);
@@ -319,37 +291,30 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      {/* Top Hero Header & Studio Pulse Controls */}
-      <div
-        style={{
-          ...CARD_STYLE,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 16,
-          flexWrap: "wrap",
-          background:
-            "radial-gradient(circle at top left, rgba(124, 58, 237, 0.14), transparent 55%), linear-gradient(180deg, rgba(22, 24, 36, 0.85) 0%, rgba(10, 12, 19, 0.96) 100%)",
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      {/* Page Header & Studio Pulse Controls */}
+      <div className="adm-page-header" style={{ marginBottom: 0 }}>
+        <div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <span style={{ color: "#A78BFA", display: "inline-flex" }}><MorphIcon icon={Server} size={18} /></span>
-            <h1 className="display" style={{ fontSize: 21, fontWeight: 700, margin: 0, letterSpacing: "-0.02em" }}>
-              Oracle Command Center
-            </h1>
-            {PILL_BADGE(online, online ? `${telemetry.host} ONLINE` : `${telemetry.host} OFFLINE`)}
-            <span className="mono" style={{ fontSize: 11, color: "var(--ink-soft)" }}>
+            <span style={{ color: "var(--adm-violet-soft)", display: "inline-flex" }}>
+              <MorphIcon icon={Server} size={18} />
+            </span>
+            <h1 className="adm-page-title">Oracle Command Center</h1>
+            <StatusBadge
+              ok={online}
+              label={online ? `${telemetry.host} ONLINE` : `${telemetry.host} OFFLINE`}
+              pulsing
+            />
+            <span className="adm-badge adm-badge-neutral">
               {telemetry.arch} · up {formatUptime(telemetry.uptimeSec)} · sync {formatAge(telemetry.collectedAt)}
             </span>
           </div>
-          <p style={{ margin: 0, fontSize: 13, color: "var(--ink-soft)" }}>
-            Live telemetry, Studio Pulse toggles, AI engines, systemd units, and Docker containers on{" "}
-            <code className="mono" style={{ color: "#C4B5FD" }}>138.2.69.201</code>.
+          <p className="adm-page-sub adm-mono" style={{ fontSize: 12 }}>
+            Live host telemetry, AI engines, systemd units, and Docker containers on{" "}
+            <code style={{ color: "var(--adm-violet-soft)" }}>138.2.69.201</code>
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+        <div className="adm-page-actions" style={{ gap: 12 }}>
           <TactileSwitch
             checked={teamSnapshot.config.autopilotEnabled}
             onChange={(next) =>
@@ -392,26 +357,26 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
       {/* Feedback Banner */}
       {(errorMsg || statusMsg || pendingCommands.length > 0) && (
         <div
-          className="mono"
+          className="adm-mono"
           style={{
             padding: "10px 14px",
-            borderRadius: 12,
+            borderRadius: "var(--adm-r-md)",
             fontSize: 12,
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             gap: 12,
             background: errorMsg
-              ? "rgba(239, 68, 68, 0.12)"
+              ? "var(--adm-rose-bg)"
               : pendingCommands.length > 0
-                ? "rgba(139, 92, 246, 0.12)"
-                : "rgba(16, 185, 129, 0.12)",
+                ? "var(--adm-violet-bg)"
+                : "var(--adm-emerald-bg)",
             border: errorMsg
-              ? "1px solid rgba(239, 68, 68, 0.35)"
+              ? "1px solid rgba(244, 63, 94, 0.32)"
               : pendingCommands.length > 0
-                ? "1px solid rgba(139, 92, 246, 0.35)"
-                : "1px solid rgba(16, 185, 129, 0.35)",
-            color: errorMsg ? "#FCA5A5" : pendingCommands.length > 0 ? "#DDD6FE" : "#6EE7B7",
+                ? "1px solid rgba(167, 139, 250, 0.32)"
+                : "1px solid rgba(16, 185, 129, 0.32)",
+            color: errorMsg ? "#FDA4AF" : pendingCommands.length > 0 ? "#DDD6FE" : "#6EE7B7",
           }}
         >
           <span>
@@ -425,50 +390,61 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
       )}
 
       {/* KPI Strip */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14 }}>
-        <div style={CARD_STYLE}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-            <span className="mono" style={{ fontSize: 11, color: "var(--ink-soft)", textTransform: "uppercase" }}>CPU & Load</span>
-            <span style={{ color: "#A78BFA", display: "inline-flex" }}><MorphIcon icon={Cpu} size={15} /></span>
+      <div className="adm-kpi-grid">
+        <div className="adm-kpi-card">
+          <div className="adm-kpi-label">
+            <span>CPU &amp; Load</span>
+            <span style={{ color: "var(--adm-violet-soft)", display: "inline-flex" }}>
+              <MorphIcon icon={Cpu} size={14} />
+            </span>
           </div>
-          <div className="display tabular-nums" style={{ fontSize: 26, fontWeight: 700 }}>{telemetry.cpuPct}%</div>
-          <div className="mono tabular-nums" style={{ fontSize: 11.5, color: "var(--ink-soft)", marginTop: 4 }}>
+          <div className="adm-kpi-value">{telemetry.cpuPct}%</div>
+          <div className="adm-kpi-meta">
             Load {telemetry.loadAvg.join(" / ")} · {telemetry.cpuCount} vCPUs
           </div>
         </div>
 
-        <div style={CARD_STYLE}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-            <span className="mono" style={{ fontSize: 11, color: "var(--ink-soft)", textTransform: "uppercase" }}>Memory</span>
-            <span style={{ color: "#38BDF8", display: "inline-flex" }}><MorphIcon icon={Activity} size={15} /></span>
+        <div className="adm-kpi-card">
+          <div className="adm-kpi-label">
+            <span>Memory</span>
+            <span style={{ color: "var(--adm-sky)", display: "inline-flex" }}>
+              <MorphIcon icon={Activity} size={14} />
+            </span>
           </div>
-          <div className="display tabular-nums" style={{ fontSize: 26, fontWeight: 700 }}>{telemetry.memPct}%</div>
-          <div className="mono tabular-nums" style={{ fontSize: 11.5, color: "var(--ink-soft)", marginTop: 4 }}>
+          <div className="adm-kpi-value">{telemetry.memPct}%</div>
+          <div className="adm-kpi-meta">
             {formatBytes(telemetry.memUsedBytes)} / {formatBytes(telemetry.memTotalBytes)}
           </div>
         </div>
 
-        <div style={CARD_STYLE}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-            <span className="mono" style={{ fontSize: 11, color: "var(--ink-soft)", textTransform: "uppercase" }}>Root Disk</span>
-            <span style={{ color: "#A3E635", display: "inline-flex" }}><MorphIcon icon={HardDrive} size={15} /></span>
+        <div className="adm-kpi-card">
+          <div className="adm-kpi-label">
+            <span>Root Disk</span>
+            <span style={{ color: "var(--adm-amber)", display: "inline-flex" }}>
+              <MorphIcon icon={HardDrive} size={14} />
+            </span>
           </div>
-          <div className="display tabular-nums" style={{ fontSize: 26, fontWeight: 700 }}>{telemetry.diskPct}%</div>
-          <div className="mono tabular-nums" style={{ fontSize: 11.5, color: "var(--ink-soft)", marginTop: 4 }}>
+          <div className="adm-kpi-value">{telemetry.diskPct}%</div>
+          <div className="adm-kpi-meta">
             {formatBytes(telemetry.diskUsedBytes)} / {formatBytes(telemetry.diskTotalBytes)}
           </div>
         </div>
 
-        <div style={CARD_STYLE}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-            <span className="mono" style={{ fontSize: 11, color: "var(--ink-soft)", textTransform: "uppercase" }}>Services & Docker</span>
-            <span style={{ color: "#34D399", display: "inline-flex" }}><MorphIcon icon={Box} size={15} /></span>
+        <div className="adm-kpi-card">
+          <div className="adm-kpi-label">
+            <span>Services &amp; Docker</span>
+            <span style={{ color: "var(--adm-emerald)", display: "inline-flex" }}>
+              <MorphIcon icon={Box} size={14} />
+            </span>
           </div>
-          <div className="display tabular-nums" style={{ fontSize: 26, fontWeight: 700 }}>
-            {runningDockerCount} <span style={{ fontSize: 14, color: "var(--ink-soft)", fontWeight: 500 }}>containers</span>
+          <div className="adm-kpi-value">
+            {runningDockerCount}{" "}
+            <span className="adm-muted" style={{ fontSize: 13, fontWeight: 500 }}>
+              containers
+            </span>
           </div>
-          <div className="mono tabular-nums" style={{ fontSize: 11.5, color: "var(--ink-soft)", marginTop: 4 }}>
-            {activeSystemdCount}/{telemetry.systemd.length} systemd active · {telemetry.pm2.length} PM2
+          <div className="adm-kpi-meta">
+            {activeSystemdCount}/{telemetry.systemd.length} systemd · {telemetry.pm2.length} PM2
           </div>
         </div>
       </div>
@@ -483,66 +459,84 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
         <PillBarChart
           title="Host Telemetry Pulse"
           series={pillSeries}
+          accent="violet"
         />
       </div>
 
-      {/* AI Engines, PM2 Worker & Quick Crew Triggers */}
+      {/* AI Engines & PM2 Worker */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 16 }}>
-        {/* AI Engines */}
-        <div style={{ ...CARD_STYLE, display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+        {/* AI Inference Engines */}
+        <section className="adm-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="adm-panel-header" style={{ marginBottom: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ color: "#A78BFA", display: "inline-flex" }}><MorphIcon icon={Bot} size={16} /></span>
-              <h2 className="display" style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>AI Inference Engines</h2>
+              <span style={{ color: "var(--adm-violet-soft)", display: "inline-flex" }}>
+                <MorphIcon icon={Bot} size={15} />
+              </span>
+              <h2 className="adm-panel-title">AI Inference Engines</h2>
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              {PILL_BADGE(telemetry.ollama.up, "Ollama")}
-              {PILL_BADGE(telemetry.omniroute.up, `OmniRoute (${telemetry.omniroute.modelCount})`)}
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <StatusBadge ok={telemetry.ollama.up} label="Ollama" />
+              <StatusBadge ok={telemetry.omniroute.up} label={`OmniRoute (${telemetry.omniroute.modelCount})`} />
             </div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {telemetry.ollama.models.length === 0 ? (
-              <div className="mono" style={{ fontSize: 12, color: "var(--ink-soft)" }}>
-                No Ollama models reported yet.
-              </div>
-            ) : (
-              telemetry.ollama.models.map((m) => (
-                <div
-                  key={m.name}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 10,
-                    padding: "8px 10px",
-                    borderRadius: 10,
-                    background: "rgba(255, 255, 255, 0.03)",
-                    border: "1px solid rgba(255, 255, 255, 0.06)",
-                  }}
-                >
-                  <div style={{ display: "flex", flexDirection: "column" }}>
-                    <span className="mono" style={{ fontSize: 12.5, fontWeight: 600 }}>
-                      {m.name} {m.loaded ? "⚡" : ""}
-                    </span>
-                    <span className="mono" style={{ fontSize: 11, color: "var(--ink-soft)" }}>
-                      {formatBytes(m.sizeBytes)} · {m.loaded ? "Loaded in RAM" : "Idle on disk"}
-                    </span>
-                  </div>
-                  {m.loaded && (
-                    <TactileButton
-                      variant="ghost"
-                      onClick={() =>
-                        dispatch(`unload:${m.name}`, { action: "ollama_action", target: m.name, op: "unload" }, `Unloading ${m.name}`)
-                      }
-                    >
-                      Unload
-                    </TactileButton>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
+          {telemetry.ollama.models.length === 0 ? (
+            <div className="adm-mono adm-muted" style={{ fontSize: 12 }}>
+              No Ollama models reported yet.
+            </div>
+          ) : (
+            <div className="adm-table-wrap">
+              <table className="adm-table">
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>Size</th>
+                    <th>State</th>
+                    <th style={{ textAlign: "right" }}>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {telemetry.ollama.models.map((m) => (
+                    <tr key={m.name}>
+                      <td className="adm-mono" style={{ fontWeight: 600 }}>
+                        {m.name}
+                      </td>
+                      <td className="adm-mono adm-muted">{formatBytes(m.sizeBytes)}</td>
+                      <td>
+                        <span className={`adm-badge ${m.loaded ? "adm-badge-emerald" : "adm-badge-neutral"}`}>
+                          <span
+                            className={`adm-dot ${m.loaded ? "adm-dot-emerald is-pulsing" : ""}`}
+                            aria-hidden="true"
+                          />
+                          {m.loaded ? "RAM" : "Disk"}
+                        </span>
+                      </td>
+                      <td style={{ textAlign: "right" }}>
+                        {m.loaded ? (
+                          <TactileButton
+                            variant="ghost"
+                            onClick={() =>
+                              dispatch(
+                                `unload:${m.name}`,
+                                { action: "ollama_action", target: m.name, op: "unload" },
+                                `Unloading ${m.name}`,
+                              )
+                            }
+                          >
+                            Unload
+                          </TactileButton>
+                        ) : (
+                          <span className="adm-mono adm-subtle" style={{ fontSize: 11 }}>
+                            idle
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           <form
             onSubmit={(e) => {
@@ -562,29 +556,23 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
               value={pullModelInput}
               onChange={(e) => setPullModelInput(e.target.value)}
               placeholder="Pull Ollama model (e.g. qwen2.5:3b)"
-              className="mono"
-              style={{
-                flex: 1,
-                background: "rgba(8, 9, 14, 0.75)",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
-                borderRadius: 10,
-                padding: "7px 10px",
-                color: "var(--ink)",
-                fontSize: 12,
-              }}
+              className="adm-input adm-mono"
+              style={{ flex: 1, fontSize: 12 }}
             />
             <TactileButton type="submit" variant="ghost" disabled={busyKey === "ollama:pull"}>
               Pull
             </TactileButton>
           </form>
-        </div>
+        </section>
 
         {/* PM2 Worker & Crew Quick Dispatch */}
-        <div style={{ ...CARD_STYLE, display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+        <section className="adm-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="adm-panel-header" style={{ marginBottom: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ color: "#A3E635", display: "inline-flex" }}><MorphIcon icon={Zap} size={16} /></span>
-              <h2 className="display" style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>PM2 Worker & Crew</h2>
+              <span style={{ color: "var(--adm-emerald)", display: "inline-flex" }}>
+                <MorphIcon icon={Zap} size={15} />
+              </span>
+              <h2 className="adm-panel-title">PM2 Worker &amp; Crew</h2>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <TactileButton
@@ -606,31 +594,50 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
             </div>
           </div>
 
-          {telemetry.pm2.map((p) => (
-            <div
-              key={p.name}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "10px 12px",
-                borderRadius: 10,
-                background: "rgba(255, 255, 255, 0.03)",
-                border: "1px solid rgba(255, 255, 255, 0.06)",
-              }}
-            >
-              <div>
-                <div className="mono" style={{ fontSize: 12.5, fontWeight: 600 }}>{p.name}</div>
-                <div className="mono tabular-nums" style={{ fontSize: 11, color: "var(--ink-soft)" }}>
-                  PID {p.pid} · {formatBytes(p.memoryBytes)} · {p.cpu}% CPU · {p.restarts} restarts
-                </div>
-              </div>
-              {PILL_BADGE(p.status === "online", p.status)}
-            </div>
-          ))}
+          <div className="adm-table-wrap">
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Process</th>
+                  <th>PID</th>
+                  <th>Memory</th>
+                  <th>CPU</th>
+                  <th>Restarts</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {telemetry.pm2.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="adm-mono adm-muted">
+                      No PM2 processes reported.
+                    </td>
+                  </tr>
+                ) : (
+                  telemetry.pm2.map((p) => (
+                    <tr key={p.name}>
+                      <td className="adm-mono" style={{ fontWeight: 600 }}>
+                        {p.name}
+                      </td>
+                      <td className="adm-mono adm-muted">{p.pid}</td>
+                      <td className="adm-mono adm-muted">{formatBytes(p.memoryBytes)}</td>
+                      <td className="adm-mono adm-muted">{p.cpu}%</td>
+                      <td className="adm-mono adm-muted">{p.restarts}</td>
+                      <td>
+                        <StatusBadge ok={p.status === "online"} label={p.status} pulsing />
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
 
           <div>
-            <div className="mono" style={{ fontSize: 11, color: "var(--ink-soft)", marginBottom: 8, textTransform: "uppercase" }}>
+            <div
+              className="adm-mono adm-subtle"
+              style={{ fontSize: 10.5, marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.06em" }}
+            >
               Trigger Crew Agent Now
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -646,15 +653,18 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
               ))}
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
       {/* Systemd Services */}
-      <div style={{ ...CARD_STYLE, display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-          <h2 className="display" style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>
-            Systemd Services ({activeSystemdCount}/{telemetry.systemd.length} active)
-          </h2>
+      <section className="adm-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="adm-panel-header" style={{ marginBottom: 0, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <h2 className="adm-panel-title">Systemd Services</h2>
+            <span className="adm-badge adm-badge-emerald">
+              {activeSystemdCount}/{telemetry.systemd.length} active
+            </span>
+          </div>
           <TactileSegmented
             options={[
               { value: "all", label: "All" },
@@ -669,87 +679,92 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
           />
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 12 }}>
-          {filteredSystemd.map((svc) => {
-            const isActive = svc.activeState === "active";
-            return (
-              <div
-                key={svc.unit}
-                style={{
-                  padding: "12px 14px",
-                  borderRadius: 12,
-                  background: "rgba(255, 255, 255, 0.025)",
-                  border: "1px solid rgba(255, 255, 255, 0.07)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 10,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
-                  <div>
-                    <div style={{ fontSize: 13.5, fontWeight: 600 }}>{svc.label}</div>
-                    <div className="mono" style={{ fontSize: 11, color: "var(--ink-soft)" }}>{svc.unit}</div>
-                  </div>
-                  {PILL_BADGE(isActive, svc.activeState)}
-                </div>
-                <div style={{ fontSize: 12, color: "var(--ink-soft)" }}>{svc.description}</div>
-                {svc.controllable && (
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "auto" }}>
-                    <TactileSwitch
-                      checked={isActive}
-                      onChange={(next) =>
-                        dispatch(
-                          `svc:${svc.unit}`,
-                          { action: "systemd_action", target: svc.unit, op: next ? "start" : "stop" },
-                          `${next ? "Starting" : "Stopping"} ${svc.unit}`,
-                        )
-                      }
-                      label={isActive ? "Running" : "Stopped"}
-                      accent="emerald"
-                      size="sm"
-                    />
-                    <TactileButton
-                      variant="ghost"
-                      onClick={() =>
-                        dispatch(
-                          `svc:restart:${svc.unit}`,
-                          { action: "systemd_action", target: svc.unit, op: "restart" },
-                          `Restarting ${svc.unit}`,
-                        )
-                      }
-                    >
-                      Restart
-                    </TactileButton>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Unit</th>
+                <th>Description</th>
+                <th>State</th>
+                <th style={{ textAlign: "right" }}>Controls</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredSystemd.map((svc) => {
+                const isActive = svc.activeState === "active";
+                return (
+                  <tr key={svc.unit}>
+                    <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{svc.label}</td>
+                    <td className="adm-mono adm-muted" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+                      {svc.unit}
+                    </td>
+                    <td className="adm-muted" style={{ fontSize: 12.5 }}>
+                      {svc.description}
+                    </td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <StatusBadge ok={isActive} label={svc.activeState} pulsing />
+                    </td>
+                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      {svc.controllable ? (
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                          <TactileSwitch
+                            checked={isActive}
+                            onChange={(next) =>
+                              dispatch(
+                                `svc:${svc.unit}`,
+                                { action: "systemd_action", target: svc.unit, op: next ? "start" : "stop" },
+                                `${next ? "Starting" : "Stopping"} ${svc.unit}`,
+                              )
+                            }
+                            label={isActive ? "Running" : "Stopped"}
+                            accent="emerald"
+                            size="sm"
+                          />
+                          <TactileButton
+                            variant="ghost"
+                            onClick={() =>
+                              dispatch(
+                                `svc:restart:${svc.unit}`,
+                                { action: "systemd_action", target: svc.unit, op: "restart" },
+                                `Restarting ${svc.unit}`,
+                              )
+                            }
+                          >
+                            Restart
+                          </TactileButton>
+                        </div>
+                      ) : (
+                        <span className="adm-mono adm-subtle" style={{ fontSize: 11 }}>
+                          read-only
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-      </div>
+      </section>
 
       {/* Docker Containers */}
-      <div style={{ ...CARD_STYLE, display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-          <h2 className="display" style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>
-            Docker Containers ({runningDockerCount}/{telemetry.docker.length} running)
-          </h2>
+      <section className="adm-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="adm-panel-header" style={{ marginBottom: 0, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <h2 className="adm-panel-title">Docker Containers</h2>
+            <span className="adm-badge adm-badge-emerald">
+              {runningDockerCount}/{telemetry.docker.length} running
+            </span>
+          </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <input
               type="text"
               value={dockerQuery}
               onChange={(e) => setDockerQuery(e.target.value)}
               placeholder="Filter containers..."
-              className="mono"
-              style={{
-                background: "rgba(8, 9, 14, 0.75)",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
-                borderRadius: 10,
-                padding: "6px 10px",
-                color: "var(--ink)",
-                fontSize: 12,
-                width: 190,
-              }}
+              className="adm-input adm-mono"
+              style={{ fontSize: 12, width: 190 }}
             />
             <TactileSegmented
               options={[
@@ -764,71 +779,99 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(310px, 1fr))", gap: 10 }}>
-          {filteredDocker.map((c) => {
-            const running = c.state === "running";
-            return (
-              <div
-                key={c.id || c.name}
-                style={{
-                  padding: "11px 13px",
-                  borderRadius: 12,
-                  background: "rgba(255, 255, 255, 0.025)",
-                  border: "1px solid rgba(255, 255, 255, 0.07)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 8,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                  <span className="mono" style={{ fontSize: 12.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {c.name}
-                  </span>
-                  {PILL_BADGE(running, c.state)}
-                </div>
-                <div className="mono" style={{ fontSize: 11, color: "var(--ink-soft)", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {c.image}
-                </div>
-                <div className="mono" style={{ fontSize: 11, color: "var(--ink-soft)" }}>
-                  {c.status}
-                </div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: "auto" }}>
-                  <TactileSwitch
-                    checked={running}
-                    onChange={(next) =>
-                      dispatch(
-                        `docker:${c.name}`,
-                        { action: "docker_action", target: c.name, op: next ? "start" : "stop" },
-                        `${next ? "Starting" : "Stopping"} ${c.name}`,
-                      )
-                    }
-                    accent="violet"
-                    size="sm"
-                  />
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <TactileButton
-                      variant="ghost"
-                      onClick={() =>
-                        dispatch(`docker:logs:${c.name}`, { action: "docker_action", target: c.name, op: "logs" }, `Fetching logs for ${c.name}`)
-                      }
-                    >
-                      Logs
-                    </TactileButton>
-                    <TactileButton
-                      variant="ghost"
-                      onClick={() =>
-                        dispatch(`docker:restart:${c.name}`, { action: "docker_action", target: c.name, op: "restart" }, `Restarting ${c.name}`)
-                      }
-                    >
-                      Restart
-                    </TactileButton>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead>
+              <tr>
+                <th>Container</th>
+                <th>Image</th>
+                <th>Uptime / Status</th>
+                <th>State</th>
+                <th style={{ textAlign: "right" }}>Controls</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredDocker.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="adm-mono adm-muted">
+                    No containers match current filter.
+                  </td>
+                </tr>
+              ) : (
+                filteredDocker.map((c) => {
+                  const running = c.state === "running";
+                  return (
+                    <tr key={c.id || c.name}>
+                      <td className="adm-mono" style={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                        {c.name}
+                      </td>
+                      <td
+                        className="adm-mono adm-muted"
+                        style={{
+                          fontSize: 12,
+                          maxWidth: 260,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                        title={c.image}
+                      >
+                        {c.image}
+                      </td>
+                      <td className="adm-mono adm-muted" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+                        {c.status}
+                      </td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        <StatusBadge ok={running} label={c.state} pulsing />
+                      </td>
+                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                          <TactileSwitch
+                            checked={running}
+                            onChange={(next) =>
+                              dispatch(
+                                `docker:${c.name}`,
+                                { action: "docker_action", target: c.name, op: next ? "start" : "stop" },
+                                `${next ? "Starting" : "Stopping"} ${c.name}`,
+                              )
+                            }
+                            accent="violet"
+                            size="sm"
+                          />
+                          <TactileButton
+                            variant="ghost"
+                            onClick={() =>
+                              dispatch(
+                                `docker:logs:${c.name}`,
+                                { action: "docker_action", target: c.name, op: "logs" },
+                                `Fetching logs for ${c.name}`,
+                              )
+                            }
+                          >
+                            Logs
+                          </TactileButton>
+                          <TactileButton
+                            variant="ghost"
+                            onClick={() =>
+                              dispatch(
+                                `docker:restart:${c.name}`,
+                                { action: "docker_action", target: c.name, op: "restart" },
+                                `Restarting ${c.name}`,
+                              )
+                            }
+                          >
+                            Restart
+                          </TactileButton>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
-      </div>
+      </section>
 
       {/* Command Composer & Live Execution Terminal */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 16 }}>
@@ -844,21 +887,21 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
           quickPrompts={["restart worker", "logs worker", "restart ollama", "pulse", "df", "free"]}
         />
 
-        <div style={{ ...CARD_STYLE, display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <section className="adm-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="adm-panel-header" style={{ marginBottom: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ color: "#38BDF8", display: "inline-flex" }}><MorphIcon icon={Terminal} size={15} /></span>
-              <h2 className="display" style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>
-                Command Output Log
-              </h2>
+              <span style={{ color: "var(--adm-sky)", display: "inline-flex" }}>
+                <MorphIcon icon={Terminal} size={15} />
+              </span>
+              <h2 className="adm-panel-title">Command Output Log</h2>
             </div>
-            <span className="mono" style={{ fontSize: 11, color: "var(--ink-soft)" }}>
+            <span className="adm-badge adm-badge-neutral">
               {telemetry.commandHistory.length} recent
             </span>
           </div>
 
           <div
-            className="mono"
+            className="adm-mono"
             style={{
               maxHeight: 290,
               overflowY: "auto",
@@ -869,33 +912,43 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
             }}
           >
             {telemetry.commandHistory.length === 0 ? (
-              <div style={{ color: "var(--ink-soft)" }}>No commands executed yet.</div>
+              <div className="adm-muted">No commands executed yet.</div>
             ) : (
               telemetry.commandHistory.slice(0, 10).map((rec) => (
                 <div
                   key={rec.id}
+                  className="adm-card-tight"
                   style={{
-                    padding: "8px 10px",
-                    borderRadius: 10,
-                    background: "rgba(8, 9, 14, 0.72)",
-                    border: rec.ok
-                      ? "1px solid rgba(16, 185, 129, 0.22)"
-                      : "1px solid rgba(239, 68, 68, 0.28)",
+                    background: "var(--adm-rail)",
+                    borderColor: rec.ok
+                      ? "rgba(16, 185, 129, 0.24)"
+                      : "rgba(244, 63, 94, 0.3)",
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                    <span style={{ color: rec.ok ? "#34D399" : "#F87171", fontWeight: 600 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 8,
+                      marginBottom: 6,
+                    }}
+                  >
+                    <span className={`adm-badge ${rec.ok ? "adm-badge-emerald" : "adm-badge-rose"}`}>
                       {rec.kind}:{rec.action} → {rec.target} (exit {rec.exitCode})
                     </span>
-                    <span style={{ color: "var(--ink-soft)" }}>{formatAge(rec.finishedAt)}</span>
+                    <span className="adm-subtle" style={{ fontSize: 11 }}>
+                      {formatAge(rec.finishedAt)}
+                    </span>
                   </div>
                   <pre
                     style={{
                       margin: 0,
                       whiteSpace: "pre-wrap",
                       wordBreak: "break-word",
-                      color: "#D1D5DB",
+                      color: "var(--adm-text-2)",
                       fontSize: 11,
+                      lineHeight: 1.45,
                     }}
                   >
                     {rec.output}
@@ -904,7 +957,7 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
               ))
             )}
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

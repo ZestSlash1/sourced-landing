@@ -215,9 +215,9 @@ export function DateRangePicker({ value, onApply, onCancel }: DateRangePickerPro
                   cursor: "pointer",
                   background:
                     isStart || isEnd
-                      ? "linear-gradient(180deg, #8B5CF6 0%, #6D28D9 100%)"
+                      ? "linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%)"
                       : inRange
-                        ? "rgba(139, 92, 246, 0.18)"
+                        ? "rgba(124, 58, 237, 0.18)"
                         : "transparent",
                   color:
                     isStart || isEnd
@@ -240,11 +240,11 @@ export function DateRangePicker({ value, onApply, onCancel }: DateRangePickerPro
   return (
     <div
       style={{
-        background: "var(--surface, #10121A)",
-        border: "1px solid var(--line, rgba(255, 255, 255, 0.1))",
-        borderRadius: 18,
+        background: "var(--adm-surface, #0F1118)",
+        border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.07))",
+        borderRadius: 12,
         padding: 16,
-        boxShadow: "0 18px 48px rgba(0, 0, 0, 0.65)",
+        boxShadow: "0 18px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04)",
         display: "flex",
         flexDirection: "column",
         gap: 14,

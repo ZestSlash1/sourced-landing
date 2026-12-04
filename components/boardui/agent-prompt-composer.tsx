@@ -142,11 +142,11 @@ export function AgentPromptComposer({
       {/* Composer Card */}
       <div
         style={{
-          background: "var(--surface, #10121A)",
-          border: "1px solid var(--line, rgba(255, 255, 255, 0.09))",
-          borderRadius: 20,
+          background: "var(--adm-surface, #0F1118)",
+          border: "1px solid var(--adm-border, rgba(255, 255, 255, 0.07))",
+          borderRadius: 12,
           padding: 16,
-          boxShadow: "0 12px 34px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06)",
+          boxShadow: "0 12px 34px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.04)",
           display: "flex",
           flexDirection: "column",
           gap: 12,
@@ -282,7 +282,7 @@ export function AgentPromptComposer({
               height: 30,
               borderRadius: "50%",
               border: "none",
-              background: "linear-gradient(180deg, #3B82F6 0%, #2563EB 100%)",
+              background: "linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%)",
               color: "#FFFFFF",
               fontSize: 14,
               fontWeight: 700,
@@ -290,7 +290,7 @@ export function AgentPromptComposer({
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              boxShadow: "0 2px 10px rgba(37, 99, 235, 0.45)",
+              boxShadow: "0 2px 10px rgba(124, 58, 237, 0.42)",
               flexShrink: 0,
             }}
           >

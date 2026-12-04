@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { MorphIcon } from "morphicons/react";
+import { AlertTriangle, Check, X } from "lucide";
 
 export default function ReviewActions({
   ideaId,
@@ -59,46 +61,28 @@ export default function ReviewActions({
 
   if (optimisticStatus === "published") {
     return (
-      <div
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          padding: "6px 12px",
-          borderRadius: "var(--r-chip)",
-          background: "rgba(16, 185, 129, 0.12)",
-          color: "#047857",
-          fontSize: 12.5,
-          fontWeight: 600,
-        }}
-      >
-        ✓ Approved &amp; Published Live!
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <span className="adm-badge adm-badge-emerald" style={{ height: 28, padding: "0 10px", fontSize: 12 }}>
+          <MorphIcon icon={Check} size={13} />
+          Approved &amp; Published Live
+        </span>
       </div>
     );
   }
 
   if (optimisticStatus === "draft") {
     return (
-      <div
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          padding: "6px 12px",
-          borderRadius: "var(--r-chip)",
-          background: "rgba(0, 0, 0, 0.06)",
-          color: "var(--ink-soft)",
-          fontSize: 12.5,
-          fontWeight: 600,
-        }}
-      >
-        ✓ Rejected &amp; Saved as Draft
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <span className="adm-badge adm-badge-neutral" style={{ height: 28, padding: "0 10px", fontSize: 12 }}>
+          <MorphIcon icon={Check} size={13} />
+          Rejected &amp; Saved as Draft
+        </span>
       </div>
     );
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <AnimatePresence>
         {showCompetitorConfirm && (
           <motion.div
@@ -106,23 +90,32 @@ export default function ReviewActions({
             animate={{ opacity: 1, y: 0, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             style={{
-              padding: "10px 14px",
-              background: "rgba(239, 68, 68, 0.08)",
-              border: "1px solid rgba(239, 68, 68, 0.3)",
-              borderRadius: "var(--r-sm)",
-              marginBottom: 4,
+              padding: "12px 14px",
+              background: "var(--adm-rose-bg)",
+              border: "1px solid rgba(244, 63, 94, 0.32)",
+              borderRadius: "var(--adm-r-md)",
             }}
           >
-            <p style={{ margin: "0 0 8px", fontSize: 12.5, fontWeight: 600, color: "#C4432F" }}>
-              ⚠️ Close competitor flagged by telemetry search. Are you sure you want to approve this drop?
+            <p
+              style={{
+                margin: "0 0 10px",
+                fontSize: 12.5,
+                fontWeight: 600,
+                color: "#FDA4AF",
+                display: "flex",
+                alignItems: "center",
+                gap: 7,
+              }}
+            >
+              <MorphIcon icon={AlertTriangle} size={14} />
+              Close competitor flagged by web search. Are you sure you want to publish this drop?
             </p>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => executeSetStatus("published")}
-                className="admin-btn admin-btn-danger"
-                style={{ fontSize: 12, padding: "5px 12px" }}
+                className="adm-btn adm-btn-danger adm-btn-sm"
               >
                 {busy && optimisticStatus === "approving" ? "Publishing..." : "Confirm Publish Anyway"}
               </button>
@@ -130,8 +123,7 @@ export default function ReviewActions({
                 type="button"
                 disabled={busy}
                 onClick={() => setShowCompetitorConfirm(false)}
-                className="admin-btn admin-btn-ghost"
-                style={{ fontSize: 12, padding: "5px 12px" }}
+                className="adm-btn adm-btn-ghost adm-btn-sm"
               >
                 Cancel
               </button>
@@ -140,38 +132,30 @@ export default function ReviewActions({
         )}
       </AnimatePresence>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <motion.button
-          type="button"
-          disabled={busy}
-          onClick={handleApproveClick}
-          className="admin-btn admin-btn-primary"
-          style={{
-            fontSize: 12.5,
-            padding: "6px 16px",
-            background: "var(--violet)",
-          }}
-          whileHover={busy ? undefined : { scale: 1.02 }}
-          whileTap={busy ? undefined : { scale: 0.98 }}
-        >
-          {busy && optimisticStatus === "approving" ? "Publishing..." : "Approve & Publish"}
-        </motion.button>
-
-        <motion.button
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
+        <button
           type="button"
           disabled={busy}
           onClick={() => executeSetStatus("draft")}
-          className="admin-btn admin-btn-danger"
-          style={{ fontSize: 12.5, padding: "6px 14px" }}
-          whileHover={busy ? undefined : { scale: 1.02 }}
-          whileTap={busy ? undefined : { scale: 0.98 }}
+          className="adm-btn adm-btn-danger adm-btn-sm"
         >
-          {busy && optimisticStatus === "rejecting" ? "Rejecting..." : "Reject to Draft"}
-        </motion.button>
+          <MorphIcon icon={X} size={13} />
+          {busy && optimisticStatus === "rejecting" ? "Rejecting..." : "Reject"}
+        </button>
+
+        <button
+          type="button"
+          disabled={busy}
+          onClick={handleApproveClick}
+          className="adm-btn adm-btn-primary adm-btn-sm"
+        >
+          <MorphIcon icon={Check} size={13} />
+          {busy && optimisticStatus === "approving" ? "Publishing..." : "Approve & Publish"}
+        </button>
       </div>
 
       {errorMsg && (
-        <p style={{ color: "var(--coral-deep)", fontSize: 12, margin: 0 }}>
+        <p style={{ color: "var(--adm-rose)", fontSize: 12, margin: 0, textAlign: "right" }}>
           {errorMsg}
         </p>
       )}

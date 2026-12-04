@@ -1,0 +1,433 @@
+.queueStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.toolbarCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.toolbarRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sortGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sortLabel {
+  font-family: var(--adm-font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--adm-text-3);
+}
+
+.searchWrap {
+  position: relative;
+  width: 100%;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--adm-text-3);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.searchInput {
+  width: 100%;
+  padding-left: 34px;
+  padding-right: 32px;
+}
+
+.searchClear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: var(--adm-r-sm);
+  border: none;
+  background: transparent;
+  color: var(--adm-text-3);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--adm-t), color var(--adm-t);
+}
+
+.searchClear:hover {
+  background: var(--adm-elevated);
+  color: var(--adm-text);
+}
+
+.triageCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.triageCardCross {
+  border-left: 2px solid var(--adm-violet);
+}
+
+.triageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.triageTitleBlock {
+  min-width: 0;
+  flex: 1;
+}
+
+.triageTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.triageTitle {
+  margin: 0;
+  font-family: var(--adm-font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--adm-text);
+  line-height: 1.3;
+}
+
+.triageMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: var(--adm-font-mono);
+  font-size: 11.5px;
+  color: var(--adm-text-2);
+}
+
+.metaSep {
+  color: var(--adm-text-3);
+}
+
+.demandInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.demandValue {
+  color: var(--adm-text);
+  font-weight: 600;
+}
+
+.demandTrack {
+  width: 48px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  display: inline-block;
+}
+
+.demandFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--adm-violet), var(--adm-violet-soft));
+}
+
+.triageTopActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.problemThesis {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--adm-text);
+}
+
+.quickEditBox {
+  padding: 16px;
+  background: var(--adm-input);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  border-radius: var(--adm-r-md);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.quickEditTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--adm-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--adm-violet-soft);
+}
+
+.quickEditGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 5px;
+  font-family: var(--adm-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--adm-text-3);
+}
+
+.signalsSection {
+  border-top: 1px solid var(--adm-border);
+  padding-top: 12px;
+}
+
+.signalsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.signalsLabel {
+  font-family: var(--adm-font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--adm-text-3);
+}
+
+.expandBtn {
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  color: var(--adm-violet-soft);
+  font-family: var(--adm-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--adm-r-sm);
+  transition: color var(--adm-t), background var(--adm-t);
+}
+
+.expandBtn:hover {
+  color: var(--adm-text);
+  background: var(--adm-elevated);
+}
+
+.evidenceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.evidenceItem {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--adm-text-2);
+  padding: 7px 10px;
+  border-radius: var(--adm-r-sm);
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--adm-border);
+}
+
+.evidenceSource {
+  font-family: var(--adm-font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--adm-violet-soft);
+  text-decoration: none;
+  margin-right: 8px;
+}
+
+.evidenceSource:hover {
+  text-decoration: underline;
+}
+
+.dossier {
+  padding: 16px;
+  background: var(--adm-input);
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-r-md);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dossierTitle {
+  font-family: var(--adm-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--adm-text-3);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--adm-border);
+}
+
+.dossierGrid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dossierSubhead {
+  font-family: var(--adm-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--adm-text-3);
+  margin-bottom: 4px;
+}
+
+.dossierText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--adm-text);
+}
+
+.dossierSection {
+  border-top: 1px solid var(--adm-border);
+  padding-top: 12px;
+}
+
+.coreLoopList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.coreLoopStep {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--adm-text);
+}
+
+.coreLoopNum {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--adm-violet-bg);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  color: var(--adm-violet-soft);
+  font-family: var(--adm-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.scopeList {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--adm-text-2);
+}
+
+.apiChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.triageFooter {
+  border-top: 1px solid var(--adm-border);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.triageActionRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.emptyCircle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--adm-emerald-bg);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  color: var(--adm-emerald);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .triageHeader {
+    flex-direction: column;
+  }
+
+  .triageTopActions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .quickEditGrid,
+  .dossierGrid2 {
+    grid-template-columns: 1fr;
+  }
+
+  .triageActionRow {
+    justify-content: flex-start;
+  }
+}

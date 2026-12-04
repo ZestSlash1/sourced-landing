@@ -4,18 +4,28 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useInView, useMotionValue, useSpring, type Variants } from "framer-motion";
 import type { Breakdown } from "@/lib/analytics/queries";
 import type { PipelineRunRow } from "@/lib/ingest/pipeline-runs-repository";
-import { ACCENTS } from "./accents";
+import type { ACCENTS } from "./accents";
 import { statCardVariants } from "./stat-card";
 
 const gridVariants: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.06 } },
+  show: { transition: { staggerChildren: 0.04 } },
+};
+
+const BREAKDOWN_ACCENTS: Record<
+  keyof typeof ACCENTS,
+  { bar: string; badgeClass: string }
+> = {
+  violet: { bar: "#7C3AED", badgeClass: "adm-badge adm-badge-violet" },
+  sky: { bar: "#38BDF8", badgeClass: "adm-badge adm-badge-sky" },
+  sun: { bar: "#F59E0B", badgeClass: "adm-badge adm-badge-amber" },
+  coral: { bar: "#F43F5E", badgeClass: "adm-badge adm-badge-rose" },
 };
 
 export function StatGrid({ children }: { children: React.ReactNode }) {
   return (
     <motion.div
-      className="admin-stat-grid"
+      className="adm-kpi-grid"
       style={{ marginBottom: 20 }}
       variants={gridVariants}
       initial="hidden"
@@ -38,15 +48,15 @@ function BreakdownBar({ fraction, color }: { fraction: number; color: string }) 
 
   return (
     <motion.div
+      ref={ref}
       style={{
         height: "100%",
         width: "100%",
         transformOrigin: "left",
         background: color,
         scaleX: spring,
-        borderRadius: "var(--r-chip, 100px)",
+        borderRadius: 999,
       }}
-      ref={ref}
     />
   );
 }
@@ -60,67 +70,30 @@ export function BreakdownCard({
   rows: Breakdown[];
   accent: keyof typeof ACCENTS;
 }) {
-  const colors = ACCENTS[accent];
+  const palette = BREAKDOWN_ACCENTS[accent];
   const top = rows.slice(0, 8);
   const max = top.length > 0 ? top[0].count : 0;
   const totalCount = useMemo(() => rows.reduce((sum, r) => sum + r.count, 0), [rows]);
 
   return (
-    <motion.div
-      variants={statCardVariants}
-      className="admin-card is-interactive"
-      style={{
-        position: "relative",
-        padding: "20px 22px",
-        background: "var(--surface, #10121A)",
-        border: "1px solid var(--line, rgba(255, 255, 255, 0.08))",
-        borderRadius: "var(--r-xl, 20px)",
-        boxShadow: "0 4px 20px rgba(0, 0, 0, 0.35)",
-        overflow: "hidden",
-      }}
-    >
-      {/* Subtle top border accent beam */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 2,
-          background: `linear-gradient(90deg, transparent 0%, ${colors.bar} 45%, ${colors.fg} 55%, transparent 100%)`,
-          opacity: 0.8,
-          pointerEvents: "none",
-        }}
-      />
-
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-        <h2 style={{ fontSize: 14.5, fontWeight: 600, margin: 0, color: "var(--ink, #F4F4F6)" }}>
-          {title}
-        </h2>
+    <motion.div variants={statCardVariants} className="adm-card is-interactive">
+      <div className="adm-panel-header">
+        <h2 className="adm-panel-title">{title}</h2>
         {totalCount > 0 && (
-          <span
-            className="mono"
-            style={{
-              fontSize: 11,
-              color: "var(--ink-soft, #9496A6)",
-              background: "rgba(255, 255, 255, 0.04)",
-              border: "1px solid var(--line, rgba(255, 255, 255, 0.08))",
-              padding: "2px 8px",
-              borderRadius: "var(--r-chip, 100px)",
-            }}
-          >
-            total: {totalCount.toLocaleString()}
+          <span className="adm-badge adm-badge-neutral">
+            {totalCount.toLocaleString()} total
           </span>
         )}
       </div>
 
       {top.length === 0 ? (
-        <p style={{ fontSize: 13, color: "var(--ink-soft, #9496A6)", margin: 0 }}>No data yet.</p>
+        <p className="adm-muted" style={{ fontSize: 13, margin: 0 }}>
+          No data yet.
+        </p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
           {top.map((row) => {
-            const fraction = max > 0 ? Math.max(0.06, row.count / max) : 0;
+            const fraction = max > 0 ? Math.max(0.05, row.count / max) : 0;
             const pct = totalCount > 0 ? (row.count / totalCount) * 100 : 0;
             return (
               <div key={row.label}>
@@ -139,7 +112,7 @@ export function BreakdownCard({
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",
-                      color: "var(--ink, #F4F4F6)",
+                      color: "var(--adm-text)",
                       fontWeight: 500,
                     }}
                     title={row.label}
@@ -147,27 +120,12 @@ export function BreakdownCard({
                     {row.label || "Direct / Unknown"}
                   </span>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                    <span className={palette.badgeClass}>{pct.toFixed(1)}%</span>
                     <span
-                      className="mono"
+                      className="adm-mono adm-muted"
                       style={{
-                        fontSize: 11,
-                        fontWeight: 600,
-                        color: colors.fg,
-                        background: colors.tint,
-                        padding: "1px 6px",
-                        borderRadius: "var(--r-chip, 100px)",
-                        border: `1px solid ${colors.bar}25`,
-                      }}
-                    >
-                      {pct.toFixed(1)}%
-                    </span>
-                    <span
-                      className="mono"
-                      style={{
-                        color: "var(--ink-soft, #9496A6)",
-                        fontSize: 12.5,
-                        fontVariantNumeric: "tabular-nums",
-                        minWidth: 42,
+                        fontSize: 12,
+                        minWidth: 40,
                         textAlign: "right",
                       }}
                     >
@@ -177,13 +135,13 @@ export function BreakdownCard({
                 </div>
                 <div
                   style={{
-                    height: 5,
-                    borderRadius: "var(--r-chip, 100px)",
-                    background: "rgba(255, 255, 255, 0.05)",
+                    height: 4,
+                    borderRadius: 999,
+                    background: "rgba(255, 255, 255, 0.06)",
                     overflow: "hidden",
                   }}
                 >
-                  <BreakdownBar fraction={fraction} color={colors.bar} />
+                  <BreakdownBar fraction={fraction} color={palette.bar} />
                 </div>
               </div>
             );
@@ -197,7 +155,12 @@ export function BreakdownCard({
 export function BreakdownGrid({ children }: { children: React.ReactNode }) {
   return (
     <motion.div
-      className="admin-breakdown-grid"
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
+        gap: 14,
+        marginBottom: 20,
+      }}
       variants={gridVariants}
       initial="hidden"
       whileInView="show"
@@ -216,117 +179,86 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
   const ollamaPct = totalClassifierCalls > 0 ? (ollamaCalls / totalClassifierCalls) * 100 : 0;
   const openrouterPct = totalClassifierCalls > 0 ? 100 - ollamaPct : 0;
 
-  // Drafting provider metrics
   const omnirouteCalls = pipelineRuns.reduce((sum, r) => sum + (r.omnirouteCalls || 0), 0);
-  const draftOpenrouterCalls = pipelineRuns.reduce((sum, r) => sum + (r.draftOpenrouterCalls || 0), 0);
+  const draftOpenrouterCalls = pipelineRuns.reduce(
+    (sum, r) => sum + (r.draftOpenrouterCalls || 0),
+    0,
+  );
   const totalDraftCalls = omnirouteCalls + draftOpenrouterCalls;
   const omniroutePct = totalDraftCalls > 0 ? (omnirouteCalls / totalDraftCalls) * 100 : 0;
   const draftOpenrouterPct = totalDraftCalls > 0 ? 100 - omniroutePct : 0;
 
   return (
-    <motion.div
+    <motion.section
       variants={statCardVariants}
-      className="admin-card is-interactive"
-      style={{
-        position: "relative",
-        padding: "22px 24px",
-        marginTop: 20,
-        background: "var(--surface, #10121A)",
-        border: "1px solid var(--line, rgba(255, 255, 255, 0.08))",
-        borderRadius: "var(--r-xl, 20px)",
-        boxShadow: "0 4px 20px rgba(0, 0, 0, 0.35)",
-        overflow: "hidden",
-      }}
+      className="adm-card"
+      style={{ marginBottom: 20 }}
     >
-      {/* Top accent beam */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 2,
-          background: "linear-gradient(90deg, transparent 0%, #38BDF8 35%, #7C3AED 65%, transparent 100%)",
-          opacity: 0.85,
-          pointerEvents: "none",
-        }}
-      />
-
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
+      <div className="adm-panel-header" style={{ flexWrap: "wrap" }}>
         <div>
-          <h2 style={{ fontSize: 15, fontWeight: 600, margin: "0 0 4px", color: "var(--ink, #F4F4F6)" }}>
-            Classification & Drafting Provider Mix
-          </h2>
-          <p className="mono" style={{ fontSize: 11.5, color: "var(--ink-soft, #9496A6)", margin: 0 }}>
-            Last {pipelineRuns.length} runs · Local Ollama/OmniRoute (free) vs OpenRouter (cloud fallback)
+          <h2 className="adm-panel-title">Classification &amp; Drafting Provider Mix</h2>
+          <p className="adm-mono adm-subtle" style={{ fontSize: 11, margin: "3px 0 0" }}>
+            Last {pipelineRuns.length} runs · Local Ollama / OmniRoute vs OpenRouter fallback
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <span
-            className="mono"
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              padding: "3px 9px",
-              borderRadius: "var(--r-chip, 100px)",
-              background: "rgba(56, 189, 248, 0.12)",
-              color: "#38BDF8",
-              border: "1px solid rgba(56, 189, 248, 0.25)",
-            }}
-          >
-            Local: {ollamaPct.toFixed(1)}%
-          </span>
-          <span
-            className="mono"
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              padding: "3px 9px",
-              borderRadius: "var(--r-chip, 100px)",
-              background: "rgba(255, 111, 94, 0.12)",
-              color: "var(--coral, #FF5E7E)",
-              border: "1px solid rgba(255, 111, 94, 0.25)",
-            }}
-          >
-            Cloud: {openrouterPct.toFixed(1)}%
-          </span>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <span className="adm-badge adm-badge-sky">Local: {ollamaPct.toFixed(1)}%</span>
+          <span className="adm-badge adm-badge-rose">Cloud: {openrouterPct.toFixed(1)}%</span>
         </div>
       </div>
 
       {totalClassifierCalls === 0 && totalDraftCalls === 0 ? (
-        <p style={{ fontSize: 13, color: "var(--ink-soft, #9496A6)", margin: 0 }}>
+        <p className="adm-muted" style={{ fontSize: 13, margin: 0 }}>
           No classification or drafting calls recorded yet.
         </p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {/* Section 1: Classification Calls */}
           <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 7, fontSize: 12 }}>
-              <span className="mono" style={{ color: "var(--ink-soft, #9496A6)", textTransform: "uppercase", letterSpacing: "0.04em", fontSize: 10.5 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 8,
+                gap: 8,
+                flexWrap: "wrap",
+              }}
+            >
+              <span
+                className="adm-mono adm-muted"
+                style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.05em" }}
+              >
                 1. Signal Classification ({totalClassifierCalls.toLocaleString()} calls)
               </span>
-              <span className="mono" style={{ color: "var(--ink-soft, #9496A6)", fontSize: 11 }}>
-                Fallbacks triggered: <strong style={{ color: fallbacks > 0 ? "var(--coral, #FF5E7E)" : "#10B981" }}>{fallbacks}</strong>
+              <span className="adm-mono adm-muted" style={{ fontSize: 11 }}>
+                Fallbacks:{" "}
+                <strong
+                  style={{
+                    color: fallbacks > 0 ? "var(--adm-rose)" : "var(--adm-emerald)",
+                  }}
+                >
+                  {fallbacks}
+                </strong>
               </span>
             </div>
 
             <div
               style={{
                 display: "flex",
-                height: 10,
-                borderRadius: "var(--r-chip, 100px)",
+                height: 8,
+                borderRadius: 999,
                 overflow: "hidden",
                 background: "rgba(255, 255, 255, 0.06)",
                 marginBottom: 10,
-                border: "1px solid rgba(255, 255, 255, 0.05)",
+                border: "1px solid var(--adm-border)",
               }}
             >
               {ollamaPct > 0 && (
                 <div
                   style={{
                     width: `${ollamaPct}%`,
-                    background: "linear-gradient(90deg, #0284C7, #38BDF8)",
+                    background: "var(--adm-sky)",
                     transition: "width 0.4s ease",
                   }}
                   title={`Ollama: ${ollamaCalls} (${ollamaPct.toFixed(1)}%)`}
@@ -336,7 +268,7 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
                 <div
                   style={{
                     width: `${openrouterPct}%`,
-                    background: "linear-gradient(90deg, #F43F5E, #FB7185)",
+                    background: "var(--adm-rose)",
                     transition: "width 0.4s ease",
                   }}
                   title={`OpenRouter: ${openrouterCalls} (${openrouterPct.toFixed(1)}%)`}
@@ -344,54 +276,56 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
               )}
             </div>
 
-            <div style={{ display: "flex", gap: 20, flexWrap: "wrap", fontSize: 12.5 }}>
+            <div style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: 12.5 }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <span style={{ width: 8, height: 8, borderRadius: 2, background: "#38BDF8" }} />
-                <span>Ollama (Local):</span>
-                <span className="mono" style={{ fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>
+                <span
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: 2,
+                    background: "var(--adm-sky)",
+                  }}
+                />
+                <span className="adm-muted">Ollama (Local):</span>
+                <span className="adm-mono" style={{ fontWeight: 600 }}>
                   {ollamaCalls.toLocaleString()}
                 </span>
-                <span
-                  className="mono"
-                  style={{
-                    fontSize: 11,
-                    background: "rgba(56, 189, 248, 0.12)",
-                    color: "#38BDF8",
-                    padding: "1px 6px",
-                    borderRadius: "var(--r-chip, 100px)",
-                  }}
-                >
-                  {ollamaPct.toFixed(1)}%
-                </span>
+                <span className="adm-badge adm-badge-sky">{ollamaPct.toFixed(1)}%</span>
               </span>
 
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <span style={{ width: 8, height: 8, borderRadius: 2, background: "#FB7185" }} />
-                <span>OpenRouter (Cloud):</span>
-                <span className="mono" style={{ fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>
+                <span
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: 2,
+                    background: "var(--adm-rose)",
+                  }}
+                />
+                <span className="adm-muted">OpenRouter (Cloud):</span>
+                <span className="adm-mono" style={{ fontWeight: 600 }}>
                   {openrouterCalls.toLocaleString()}
                 </span>
-                <span
-                  className="mono"
-                  style={{
-                    fontSize: 11,
-                    background: "rgba(255, 111, 94, 0.12)",
-                    color: "var(--coral, #FF5E7E)",
-                    padding: "1px 6px",
-                    borderRadius: "var(--r-chip, 100px)",
-                  }}
-                >
-                  {openrouterPct.toFixed(1)}%
-                </span>
+                <span className="adm-badge adm-badge-rose">{openrouterPct.toFixed(1)}%</span>
               </span>
             </div>
           </div>
 
-          {/* Section 2: Draft Generation Calls (if recorded) */}
+          {/* Section 2: Draft Generation Calls */}
           {totalDraftCalls > 0 && (
-            <div style={{ paddingTop: 12, borderTop: "1px solid var(--line, rgba(255,255,255,0.06))" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 7, fontSize: 12 }}>
-                <span className="mono" style={{ color: "var(--ink-soft, #9496A6)", textTransform: "uppercase", letterSpacing: "0.04em", fontSize: 10.5 }}>
+            <div style={{ paddingTop: 14, borderTop: "1px solid var(--adm-border)" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: 8,
+                }}
+              >
+                <span
+                  className="adm-mono adm-muted"
+                  style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.05em" }}
+                >
                   2. Idea Drop Synthesis ({totalDraftCalls.toLocaleString()} calls)
                 </span>
               </div>
@@ -399,19 +333,19 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
               <div
                 style={{
                   display: "flex",
-                  height: 10,
-                  borderRadius: "var(--r-chip, 100px)",
+                  height: 8,
+                  borderRadius: 999,
                   overflow: "hidden",
                   background: "rgba(255, 255, 255, 0.06)",
                   marginBottom: 10,
-                  border: "1px solid rgba(255, 255, 255, 0.05)",
+                  border: "1px solid var(--adm-border)",
                 }}
               >
                 {omniroutePct > 0 && (
                   <div
                     style={{
                       width: `${omniroutePct}%`,
-                      background: "linear-gradient(90deg, #7C3AED, #A78BFA)",
+                      background: "var(--adm-violet)",
                       transition: "width 0.4s ease",
                     }}
                     title={`OmniRoute: ${omnirouteCalls} (${omniroutePct.toFixed(1)}%)`}
@@ -421,7 +355,7 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
                   <div
                     style={{
                       width: `${draftOpenrouterPct}%`,
-                      background: "linear-gradient(90deg, #F59E0B, #FBBF24)",
+                      background: "var(--adm-amber)",
                       transition: "width 0.4s ease",
                     }}
                     title={`OpenRouter Drafts: ${draftOpenrouterCalls} (${draftOpenrouterPct.toFixed(1)}%)`}
@@ -429,43 +363,37 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
                 )}
               </div>
 
-              <div style={{ display: "flex", gap: 20, flexWrap: "wrap", fontSize: 12.5 }}>
+              <div style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: 12.5 }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: 2, background: "#A78BFA" }} />
-                  <span>OmniRoute (Self-hosted):</span>
-                  <span className="mono" style={{ fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: 2,
+                      background: "var(--adm-violet-soft)",
+                    }}
+                  />
+                  <span className="adm-muted">OmniRoute (Self-hosted):</span>
+                  <span className="adm-mono" style={{ fontWeight: 600 }}>
                     {omnirouteCalls.toLocaleString()}
                   </span>
-                  <span
-                    className="mono"
-                    style={{
-                      fontSize: 11,
-                      background: "rgba(124, 58, 237, 0.12)",
-                      color: "var(--violet-deep, #A78BFA)",
-                      padding: "1px 6px",
-                      borderRadius: "var(--r-chip, 100px)",
-                    }}
-                  >
-                    {omniroutePct.toFixed(1)}%
-                  </span>
+                  <span className="adm-badge adm-badge-violet">{omniroutePct.toFixed(1)}%</span>
                 </span>
 
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: 2, background: "#FBBF24" }} />
-                  <span>OpenRouter Drafts:</span>
-                  <span className="mono" style={{ fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: 2,
+                      background: "var(--adm-amber)",
+                    }}
+                  />
+                  <span className="adm-muted">OpenRouter Drafts:</span>
+                  <span className="adm-mono" style={{ fontWeight: 600 }}>
                     {draftOpenrouterCalls.toLocaleString()}
                   </span>
-                  <span
-                    className="mono"
-                    style={{
-                      fontSize: 11,
-                      background: "rgba(251, 191, 36, 0.12)",
-                      color: "#FBBF24",
-                      padding: "1px 6px",
-                      borderRadius: "var(--r-chip, 100px)",
-                    }}
-                  >
+                  <span className="adm-badge adm-badge-amber">
                     {draftOpenrouterPct.toFixed(1)}%
                   </span>
                 </span>
@@ -474,31 +402,32 @@ export function ProviderMixCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow
           )}
         </div>
       )}
-    </motion.div>
+    </motion.section>
+  );
+}
+
+function countRunErrors(run: PipelineRunRow): number {
+  return (
+    run.errors.length +
+    run.embeddingErrors.length +
+    run.classificationErrors.length +
+    run.competitiveCheckErrors.length +
+    (run.funnel?.arbiterErrors?.length || 0)
   );
 }
 
 /**
- * Interactive Pipeline Run Inspector
- * Redesigned from an 18-column horizontal overflow table into a focused 7-column primary view
- * with an interactive Run Telemetry Drawer for deep funnel inspection.
+ * Interactive 7-column Pipeline Run Inspector with slide-over Run Telemetry Drawer.
  */
 export function PipelineTableCard({ pipelineRuns }: { pipelineRuns: PipelineRunRow[] }) {
   const [filterStatus, setFilterStatus] = useState<"all" | "success" | "errors">("all");
   const [filterEngine, setFilterEngine] = useState<"all" | "tiered" | "standard">("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [expandedRunId, setExpandedRunId] = useState<string | null>(null);
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
 
-  // Filter pipeline runs according to user controls
   const filteredRuns = useMemo(() => {
     return pipelineRuns.filter((run) => {
-      const totalErrors =
-        run.errors.length +
-        run.embeddingErrors.length +
-        run.classificationErrors.length +
-        run.competitiveCheckErrors.length +
-        (run.funnel?.arbiterErrors?.length || 0);
-
+      const totalErrors = countRunErrors(run);
       if (filterStatus === "success" && totalErrors > 0) return false;
       if (filterStatus === "errors" && totalErrors === 0) return false;
 
@@ -519,348 +448,280 @@ export function PipelineTableCard({ pipelineRuns }: { pipelineRuns: PipelineRunR
 
   const counts = useMemo(() => {
     const total = pipelineRuns.length;
-    const withErrors = pipelineRuns.filter((r) => {
-      const errCount =
-        r.errors.length +
-        r.embeddingErrors.length +
-        r.classificationErrors.length +
-        r.competitiveCheckErrors.length +
-        (r.funnel?.arbiterErrors?.length || 0);
-      return errCount > 0;
-    }).length;
-    const clean = total - withErrors;
-    return { total, clean, withErrors };
+    const withErrors = pipelineRuns.filter((r) => countRunErrors(r) > 0).length;
+    return { total, clean: total - withErrors, withErrors };
   }, [pipelineRuns]);
 
-  const toggleExpand = (id: string) => {
-    setExpandedRunId((prev) => (prev === id ? null : id));
-  };
+  const selectedIndex = useMemo(
+    () => (selectedRunId ? filteredRuns.findIndex((r) => r.id === selectedRunId) : -1),
+    [filteredRuns, selectedRunId],
+  );
+  const selectedRun = selectedIndex >= 0 ? filteredRuns[selectedIndex] : null;
+
+  useEffect(() => {
+    if (!selectedRun) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedRunId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedRun]);
 
   return (
-    <motion.div
-      className="admin-table-card"
-      style={{
-        marginTop: 20,
-        position: "relative",
-        background: "var(--surface, #10121A)",
-        border: "1px solid var(--line, rgba(255, 255, 255, 0.08))",
-        borderRadius: "var(--r-xl, 20px)",
-        padding: "24px",
-        boxShadow: "0 4px 24px rgba(0, 0, 0, 0.4)",
-        overflow: "hidden",
-      }}
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ type: "spring", stiffness: 220, damping: 28 }}
-    >
-      {/* Top accent beam */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 2,
-          background: "linear-gradient(90deg, transparent 0%, #7C3AED 30%, #10B981 70%, transparent 100%)",
-          opacity: 0.85,
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* Header and Telemetry Description */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 18, flexWrap: "wrap", gap: 12 }}>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "var(--ink, #F4F4F6)", letterSpacing: "-0.01em" }}>
-              Pipeline Run Inspector
-            </h2>
-            <span
-              className="mono"
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                color: "#10B981",
-                background: "rgba(16, 185, 129, 0.1)",
-                border: "1px solid rgba(16, 185, 129, 0.25)",
-                padding: "2px 8px",
-                borderRadius: "var(--r-chip, 100px)",
-              }}
-            >
-              Telemetry Active
-            </span>
+    <>
+      <section className="adm-card">
+        <div className="adm-panel-header" style={{ flexWrap: "wrap" }}>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <h2 className="adm-panel-title">Pipeline Run Inspector</h2>
+              <span className="adm-badge adm-badge-emerald">
+                <span className="adm-dot adm-dot-emerald is-pulsing" aria-hidden="true" />
+                Telemetry Active
+              </span>
+            </div>
+            <p className="adm-mono adm-subtle" style={{ fontSize: 11, margin: "4px 0 0" }}>
+              Execution traces across complaint filtration, cosine clustering, and AI draft synthesis. Click a row to open Run Telemetry Drawer.
+            </p>
           </div>
-          <p className="mono" style={{ fontSize: 11.5, color: "var(--ink-soft, #9496A6)", margin: "4px 0 0" }}>
-            Live execution traces across complaint filtration, high-dimensional cosine clustering, and AI draft generation.
-          </p>
-        </div>
-      </div>
-
-      {/* Quick Filter Bar */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          marginBottom: 18,
-          flexWrap: "wrap",
-          padding: "10px 14px",
-          background: "rgba(8, 9, 14, 0.6)",
-          border: "1px solid var(--line, rgba(255, 255, 255, 0.06))",
-          borderRadius: "var(--r-md, 12px)",
-        }}
-      >
-        {/* Status Filter Buttons */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            onClick={() => setFilterStatus("all")}
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 11.5,
-              fontWeight: 600,
-              padding: "5px 11px",
-              borderRadius: "var(--r-chip, 100px)",
-              border: filterStatus === "all" ? "1px solid #7C3AED" : "1px solid rgba(255, 255, 255, 0.08)",
-              background: filterStatus === "all" ? "rgba(124, 58, 237, 0.22)" : "rgba(255, 255, 255, 0.03)",
-              color: filterStatus === "all" ? "#A78BFA" : "var(--ink-soft, #9496A6)",
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-            }}
-          >
-            All Runs ({counts.total})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterStatus("success")}
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 11.5,
-              fontWeight: 600,
-              padding: "5px 11px",
-              borderRadius: "var(--r-chip, 100px)",
-              border: filterStatus === "success" ? "1px solid #10B981" : "1px solid rgba(255, 255, 255, 0.08)",
-              background: filterStatus === "success" ? "rgba(16, 185, 129, 0.18)" : "rgba(255, 255, 255, 0.03)",
-              color: filterStatus === "success" ? "#34D399" : "var(--ink-soft, #9496A6)",
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-            }}
-          >
-            Clean Only ({counts.clean})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterStatus("errors")}
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 11.5,
-              fontWeight: 600,
-              padding: "5px 11px",
-              borderRadius: "var(--r-chip, 100px)",
-              border: filterStatus === "errors" ? "1px solid #FF5E7E" : "1px solid rgba(255, 255, 255, 0.08)",
-              background: filterStatus === "errors" ? "rgba(255, 94, 126, 0.18)" : "rgba(255, 255, 255, 0.03)",
-              color: filterStatus === "errors" ? "#FF8DA3" : "var(--ink-soft, #9496A6)",
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-            }}
-          >
-            With Errors ({counts.withErrors})
-          </button>
         </div>
 
-        {/* Engine Filter + Search Input */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", flex: 1, justifyContent: "flex-end" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span className="mono" style={{ fontSize: 11, color: "var(--ink-soft, #9496A6)" }}>
-              Engine:
-            </span>
+        <div className="adm-toolbar" style={{ justifyContent: "space-between" }}>
+          <div className="adm-segmented" role="group" aria-label="Filter runs by status">
+            <button
+              type="button"
+              className={`adm-segmented-btn ${filterStatus === "all" ? "is-active" : ""}`}
+              onClick={() => setFilterStatus("all")}
+            >
+              All Runs ({counts.total})
+            </button>
+            <button
+              type="button"
+              className={`adm-segmented-btn ${filterStatus === "success" ? "is-active" : ""}`}
+              onClick={() => setFilterStatus("success")}
+            >
+              Clean ({counts.clean})
+            </button>
+            <button
+              type="button"
+              className={`adm-segmented-btn ${filterStatus === "errors" ? "is-active" : ""}`}
+              onClick={() => setFilterStatus("errors")}
+            >
+              Errors ({counts.withErrors})
+            </button>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <select
+              aria-label="Filter by clustering engine"
+              className="adm-select adm-mono"
               value={filterEngine}
               onChange={(e) => setFilterEngine(e.target.value as "all" | "tiered" | "standard")}
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: 11.5,
-                background: "rgba(16, 18, 26, 0.9)",
-                color: "var(--ink, #F4F4F6)",
-                border: "1px solid rgba(255, 255, 255, 0.12)",
-                borderRadius: "var(--r-sm, 8px)",
-                padding: "4px 8px",
-                outline: "none",
-                cursor: "pointer",
-              }}
+              style={{ fontSize: 12 }}
             >
               <option value="all">All Engines</option>
               <option value="tiered">Tiered Funnel (0.82 / 0.55)</option>
               <option value="standard">Standard Cosine</option>
             </select>
+
+            <input
+              type="text"
+              className="adm-input adm-mono"
+              placeholder="Search run ID or date..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{ fontSize: 12, minWidth: 190 }}
+            />
           </div>
-
-          <input
-            type="text"
-            placeholder="Search run ID or date..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 11.5,
-              background: "rgba(16, 18, 26, 0.8)",
-              color: "var(--ink, #F4F4F6)",
-              border: "1px solid rgba(255, 255, 255, 0.12)",
-              borderRadius: "var(--r-sm, 8px)",
-              padding: "5px 10px",
-              minWidth: 170,
-              maxWidth: 240,
-              outline: "none",
-            }}
-          />
         </div>
-      </div>
 
-      {pipelineRuns.length === 0 ? (
-        <p style={{ fontSize: 13, color: "var(--ink-soft, #9496A6)", margin: 0, padding: "20px 0" }}>
-          No runs recorded yet. The draft-ideas cron writes here after each pass.
-        </p>
-      ) : filteredRuns.length === 0 ? (
-        <div style={{ padding: "30px 20px", textAlign: "center", color: "var(--ink-soft, #9496A6)" }}>
-          <p style={{ margin: "0 0 8px", fontSize: 13 }}>No pipeline runs match the selected filters.</p>
-          <button
-            type="button"
-            onClick={() => {
-              setFilterStatus("all");
-              setFilterEngine("all");
-              setSearchQuery("");
-            }}
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 11.5,
-              color: "#A78BFA",
-              background: "rgba(124, 58, 237, 0.15)",
-              border: "1px solid rgba(124, 58, 237, 0.3)",
-              padding: "4px 12px",
-              borderRadius: "var(--r-chip, 100px)",
-              cursor: "pointer",
-            }}
-          >
-            Reset Filters
-          </button>
-        </div>
-      ) : (
-        <div className="admin-table-wrap" style={{ overflowX: "auto" }}>
-          <table className="mono admin-table" style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr
-                style={{
-                  borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-                  background: "rgba(255, 255, 255, 0.02)",
-                }}
-              >
-                <th style={{ padding: "10px 12px", textAlign: "left", fontSize: 11, color: "var(--ink-soft, #9496A6)" }}>
-                  Started
-                </th>
-                <th style={{ padding: "10px 12px", textAlign: "left", fontSize: 11, color: "var(--ink-soft, #9496A6)" }}>
-                  Source / Engine
-                </th>
-                <th style={{ padding: "10px 12px", textAlign: "left", fontSize: 11, color: "var(--ink-soft, #9496A6)" }}>
-                  Status
-                </th>
-                <th style={{ padding: "10px 12px", textAlign: "left", fontSize: 11, color: "var(--ink-soft, #9496A6)" }}>
-                  Signals (New / Pool)
-                </th>
-                <th style={{ padding: "10px 12px", textAlign: "left", fontSize: 11, color: "var(--ink-soft, #9496A6)" }}>
-                  Clusters (Passed / All)
-                </th>
-                <th style={{ padding: "10px 12px", textAlign: "left", fontSize: 11, color: "var(--ink-soft, #9496A6)" }}>
-                  Drafted
-                </th>
-                <th style={{ padding: "10px 12px", textAlign: "right", fontSize: 11, color: "var(--ink-soft, #9496A6)" }}>
-                  Telemetry & Details
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredRuns.map((r) => {
-                const isExpanded = expandedRunId === r.id;
-                const totalErrors =
-                  r.errors.length +
-                  r.embeddingErrors.length +
-                  r.classificationErrors.length +
-                  r.competitiveCheckErrors.length +
-                  (r.funnel?.arbiterErrors?.length || 0);
+        {pipelineRuns.length === 0 ? (
+          <p className="adm-muted" style={{ fontSize: 13, margin: 0, padding: "14px 0" }}>
+            No runs recorded yet. The draft-ideas cron writes here after each pass.
+          </p>
+        ) : filteredRuns.length === 0 ? (
+          <div style={{ padding: "28px 16px", textAlign: "center" }}>
+            <p className="adm-muted" style={{ margin: "0 0 10px", fontSize: 13 }}>
+              No pipeline runs match the selected filters.
+            </p>
+            <button
+              type="button"
+              className="adm-btn adm-btn-sm adm-btn-ghost"
+              onClick={() => {
+                setFilterStatus("all");
+                setFilterEngine("all");
+                setSearchQuery("");
+              }}
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <div className="adm-table-wrap">
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Started</th>
+                  <th>Source / Engine</th>
+                  <th>Status</th>
+                  <th>Signals (New / Pool)</th>
+                  <th>Clusters (Passed / All)</th>
+                  <th>Drafted</th>
+                  <th style={{ textAlign: "right" }}>Telemetry &amp; Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRuns.map((r) => {
+                  const isSelected = selectedRunId === r.id;
+                  const totalErrors = countRunErrors(r);
+                  const ranDate = new Date(r.ranAt);
+                  const timeString = ranDate.toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                  });
+                  const dateString = ranDate.toLocaleDateString([], {
+                    month: "short",
+                    day: "numeric",
+                  });
 
-                const ranDate = new Date(r.ranAt);
-                const timeString = ranDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-                const dateString = ranDate.toLocaleDateString([], { month: "short", day: "numeric" });
+                  const isTiered = !!r.funnel;
+                  const engineTag = isTiered
+                    ? "Tiered Arbiter"
+                    : r.omnirouteCalls > 0
+                      ? "OmniRoute"
+                      : r.ollamaCalls > 0
+                        ? "Ollama Local"
+                        : "Standard Cosine";
 
-                // Determine engine representation
-                const isTiered = !!r.funnel;
-                const engineTag = isTiered
-                  ? "Tiered Arbiter"
-                  : r.omnirouteCalls > 0
-                  ? "OmniRoute"
-                  : r.ollamaCalls > 0
-                  ? "Ollama Local"
-                  : "Standard Cosine";
+                  const avgLatencySec = Math.round(
+                    (r.ollamaAvgLatencyMs * r.ollamaCalls +
+                      r.openrouterAvgLatencyMs * r.openrouterCalls +
+                      r.omnirouteAvgLatencyMs * r.omnirouteCalls +
+                      r.draftOpenrouterAvgLatencyMs * r.draftOpenrouterCalls) /
+                      1000,
+                  );
 
-                // Calculate combined latency indicator
-                const avgLatencySec = Math.round(
-                  (r.ollamaAvgLatencyMs * r.ollamaCalls +
-                    r.openrouterAvgLatencyMs * r.openrouterCalls +
-                    r.omnirouteAvgLatencyMs * r.omnirouteCalls +
-                    r.draftOpenrouterAvgLatencyMs * r.draftOpenrouterCalls) /
-                    1000
-                );
+                  return (
+                    <tr
+                      key={r.id}
+                      onClick={() => setSelectedRunId(isSelected ? null : r.id)}
+                      style={{
+                        cursor: "pointer",
+                        background: isSelected ? "var(--adm-violet-bg)" : undefined,
+                      }}
+                    >
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        <div className="adm-mono" style={{ fontWeight: 600, fontSize: 12.5 }}>
+                          {dateString} · {timeString}
+                        </div>
+                        <div className="adm-mono adm-subtle" style={{ fontSize: 11 }}>
+                          {r.id.slice(0, 8)}
+                        </div>
+                      </td>
 
-                return (
-                  <TelemetryRowGroup
-                    key={r.id}
-                    run={r}
-                    isExpanded={isExpanded}
-                    totalErrors={totalErrors}
-                    timeString={timeString}
-                    dateString={dateString}
-                    engineTag={engineTag}
-                    isTiered={isTiered}
-                    avgLatencySec={avgLatencySec}
-                    onToggle={() => toggleExpand(r.id)}
-                  />
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        <span
+                          className={`adm-badge ${isTiered ? "adm-badge-violet" : "adm-badge-sky"}`}
+                        >
+                          {engineTag}
+                        </span>
+                      </td>
+
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {totalErrors === 0 ? (
+                          <span className="adm-badge adm-badge-emerald">
+                            <span className="adm-dot adm-dot-emerald" aria-hidden="true" />
+                            Success
+                          </span>
+                        ) : (
+                          <span className="adm-badge adm-badge-rose">
+                            <span className="adm-dot adm-dot-rose" aria-hidden="true" />
+                            {totalErrors} {totalErrors === 1 ? "Error" : "Errors"}
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="adm-mono" style={{ whiteSpace: "nowrap" }}>
+                        <span style={{ fontWeight: 600 }}>{r.classifiedComplaint}</span>
+                        <span className="adm-subtle"> / {r.signalsConsidered} pool</span>
+                      </td>
+
+                      <td className="adm-mono" style={{ whiteSpace: "nowrap" }}>
+                        <span style={{ fontWeight: 600 }}>{r.clustersPassingBar}</span>
+                        <span className="adm-subtle"> / {r.clustersFormed} formed</span>
+                        {r.clustersPassingBarMultiPlatform > 0 && (
+                          <span className="adm-badge adm-badge-violet" style={{ marginLeft: 6 }}>
+                            {r.clustersPassingBarMultiPlatform} 2p+
+                          </span>
+                        )}
+                      </td>
+
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {r.drafted > 0 ? (
+                          <span className="adm-badge adm-badge-emerald">
+                            {r.drafted} {r.drafted === 1 ? "draft" : "drafts"}
+                          </span>
+                        ) : (
+                          <span className="adm-mono adm-subtle">0 drafted</span>
+                        )}
+                      </td>
+
+                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                          {avgLatencySec > 0 && (
+                            <span className="adm-mono adm-subtle" style={{ fontSize: 11.5 }}>
+                              ~{avgLatencySec}s
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            className={`adm-btn adm-btn-sm ${isSelected ? "adm-btn-primary" : "adm-btn-ghost"}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedRunId(isSelected ? null : r.id);
+                            }}
+                          >
+                            {isSelected ? "Inspecting" : "Inspect"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {selectedRun && (
+        <RunTelemetryDrawer
+          run={selectedRun}
+          hasPrev={selectedIndex > 0}
+          hasNext={selectedIndex < filteredRuns.length - 1}
+          onPrev={() => setSelectedRunId(filteredRuns[selectedIndex - 1].id)}
+          onNext={() => setSelectedRunId(filteredRuns[selectedIndex + 1].id)}
+          onClose={() => setSelectedRunId(null)}
+        />
       )}
-    </motion.div>
+    </>
   );
 }
 
-/**
- * Individual row group containing the 7-column primary table row
- * and the expandable Run Telemetry Drawer.
- */
-function TelemetryRowGroup({
+function RunTelemetryDrawer({
   run,
-  isExpanded,
-  totalErrors,
-  timeString,
-  dateString,
-  engineTag,
-  isTiered,
-  avgLatencySec,
-  onToggle,
+  hasPrev,
+  hasNext,
+  onPrev,
+  onNext,
+  onClose,
 }: {
   run: PipelineRunRow;
-  isExpanded: boolean;
-  totalErrors: number;
-  timeString: string;
-  dateString: string;
-  engineTag: string;
-  isTiered: boolean;
-  avgLatencySec: number;
-  onToggle: () => void;
+  hasPrev: boolean;
+  hasNext: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
 }) {
   const allErrorsList = useMemo(() => {
     const list: { type: string; msg: string }[] = [];
@@ -872,467 +733,292 @@ function TelemetryRowGroup({
     return list;
   }, [run]);
 
+  const ranDate = new Date(run.ranAt);
+  const totalCost =
+    (run.classificationCostUsd || 0) +
+    (run.embeddingCostUsd || 0) +
+    (run.competitiveCheckCostUsd || 0) +
+    (run.funnel?.llmCostUsd || 0);
+
   return (
-    <>
-      <tr
-        onClick={onToggle}
-        style={{
-          cursor: "pointer",
-          borderTop: "1px solid rgba(255, 255, 255, 0.05)",
-          background: isExpanded
-            ? "rgba(124, 58, 237, 0.08)"
-            : "transparent",
-          transition: "background 0.15s ease",
-        }}
-        className="admin-interactive-row"
+    <div
+      className="adm-drawer-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Run Telemetry ${run.id}`}
+      onClick={onClose}
+    >
+      <div
+        className="adm-drawer"
+        style={{ width: 600 }}
+        onClick={(e) => e.stopPropagation()}
       >
-        {/* 1. Started */}
-        <td style={{ padding: "12px 12px", whiteSpace: "nowrap" }}>
-          <div style={{ color: "var(--ink, #F4F4F6)", fontWeight: 600, fontSize: 12 }}>
-            {dateString} · {timeString}
+        <div className="adm-drawer-head">
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span className="adm-panel-title">Run Telemetry</span>
+              <span className="adm-badge adm-badge-neutral">{run.id.slice(0, 8)}</span>
+              {allErrorsList.length === 0 ? (
+                <span className="adm-badge adm-badge-emerald">Clean</span>
+              ) : (
+                <span className="adm-badge adm-badge-rose">
+                  {allErrorsList.length} {allErrorsList.length === 1 ? "Error" : "Errors"}
+                </span>
+              )}
+            </div>
+            <div className="adm-mono adm-subtle" style={{ fontSize: 11, marginTop: 3 }}>
+              {ranDate.toLocaleString()}
+            </div>
           </div>
-          <div style={{ fontSize: 10.5, color: "var(--ink-soft, #9496A6)" }}>
-            ID: {run.id.slice(0, 8)}...
-          </div>
-        </td>
 
-        {/* 2. Source / Engine */}
-        <td style={{ padding: "12px 12px", whiteSpace: "nowrap" }}>
-          <span
-            style={{
-              display: "inline-block",
-              fontSize: 10.5,
-              fontWeight: 700,
-              padding: "2px 8px",
-              borderRadius: "var(--r-chip, 100px)",
-              background: isTiered
-                ? "rgba(124, 58, 237, 0.15)"
-                : "rgba(56, 189, 248, 0.12)",
-              color: isTiered ? "#C4B5FD" : "#38BDF8",
-              border: isTiered
-                ? "1px solid rgba(124, 58, 237, 0.3)"
-                : "1px solid rgba(56, 189, 248, 0.25)",
-            }}
+          <button
+            type="button"
+            className="adm-btn adm-btn-sm adm-btn-ghost"
+            onClick={onClose}
+            aria-label="Close telemetry drawer"
           >
-            {engineTag}
-          </span>
-        </td>
+            Esc
+          </button>
+        </div>
 
-        {/* 3. Status */}
-        <td style={{ padding: "12px 12px", whiteSpace: "nowrap" }}>
-          {totalErrors === 0 ? (
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-                fontSize: 11,
-                fontWeight: 600,
-                color: "#10B981",
-                background: "rgba(16, 185, 129, 0.1)",
-                padding: "2px 8px",
-                borderRadius: "var(--r-chip, 100px)",
-                border: "1px solid rgba(16, 185, 129, 0.25)",
-              }}
-            >
-              <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#10B981" }} />
-              Success
-            </span>
-          ) : (
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-                fontSize: 11,
-                fontWeight: 600,
-                color: "var(--coral, #FF5E7E)",
-                background: "rgba(255, 94, 126, 0.12)",
-                padding: "2px 8px",
-                borderRadius: "var(--r-chip, 100px)",
-                border: "1px solid rgba(255, 94, 126, 0.25)",
-              }}
-            >
-              <span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--coral, #FF5E7E)" }} />
-              {totalErrors} {totalErrors === 1 ? "Error" : "Errors"}
-            </span>
-          )}
-        </td>
-
-        {/* 4. Signals (New / Pool) */}
-        <td style={{ padding: "12px 12px", whiteSpace: "nowrap" }}>
-          <span style={{ fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>
-            {run.classifiedComplaint}
-          </span>
-          <span style={{ color: "var(--ink-soft, #9496A6)", fontSize: 11 }}>
-            {" "}/ {run.signalsConsidered} pool
-          </span>
-        </td>
-
-        {/* 5. Clusters (Passed / All) */}
-        <td style={{ padding: "12px 12px", whiteSpace: "nowrap" }}>
-          <span style={{ fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>
-            {run.clustersPassingBar}
-          </span>
-          <span style={{ color: "var(--ink-soft, #9496A6)", fontSize: 11 }}>
-            {" "}/ {run.clustersFormed} formed
-          </span>
-          {run.clustersPassingBarMultiPlatform > 0 && (
-            <span
-              style={{
-                marginLeft: 6,
-                fontSize: 10,
-                color: "#A78BFA",
-                background: "rgba(124, 58, 237, 0.12)",
-                padding: "1px 5px",
-                borderRadius: "4px",
-              }}
-            >
-              {run.clustersPassingBarMultiPlatform} 2p+
-            </span>
-          )}
-        </td>
-
-        {/* 6. Drafted */}
-        <td style={{ padding: "12px 12px", whiteSpace: "nowrap" }}>
-          {run.drafted > 0 ? (
-            <span
-              style={{
-                display: "inline-block",
-                fontWeight: 700,
-                color: "#10B981",
-                background: "rgba(16, 185, 129, 0.14)",
-                padding: "2px 8px",
-                borderRadius: "var(--r-chip, 100px)",
-                border: "1px solid rgba(16, 185, 129, 0.25)",
-              }}
-            >
-              {run.drafted} {run.drafted === 1 ? "draft" : "drafts"}
-            </span>
-          ) : (
-            <span style={{ color: "var(--ink-soft, #9496A6)" }}>0 drafted</span>
-          )}
-        </td>
-
-        {/* 7. Duration & Details Toggle */}
-        <td style={{ padding: "12px 12px", textAlign: "right", whiteSpace: "nowrap" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            {avgLatencySec > 0 && (
-              <span className="mono" style={{ fontSize: 11, color: "var(--ink-soft, #9496A6)" }}>
-                ~{avgLatencySec}s
+        <div className="adm-drawer-body">
+          {/* Card 1: Classification Funnel */}
+          <div className="adm-card-tight">
+            <div className="adm-panel-header" style={{ marginBottom: 10, paddingBottom: 8 }}>
+              <span className="adm-mono" style={{ fontSize: 11, fontWeight: 600, color: "var(--adm-sky)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                1. Classification Funnel
               </span>
-            )}
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                fontSize: 11,
-                fontWeight: 600,
-                color: isExpanded ? "#A78BFA" : "var(--ink-soft, #9496A6)",
-                background: isExpanded ? "rgba(124, 58, 237, 0.2)" : "rgba(255, 255, 255, 0.05)",
-                padding: "4px 8px",
-                borderRadius: "var(--r-sm, 6px)",
-                border: "1px solid rgba(255, 255, 255, 0.08)",
-                transition: "all 0.15s ease",
-              }}
-            >
-              <span>{isExpanded ? "Hide" : "Inspect"}</span>
-              <span style={{ fontSize: 9 }}>{isExpanded ? "▲" : "▼"}</span>
-            </span>
+              <span className="adm-badge adm-badge-neutral">
+                ${(run.classificationCostUsd || 0).toFixed(4)}
+              </span>
+            </div>
+
+            <div className="adm-mono" style={{ display: "flex", flexDirection: "column", gap: 7, fontSize: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span className="adm-muted">Signals Considered</span>
+                <span style={{ fontWeight: 600 }}>{run.signalsConsidered}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span className="adm-muted">Complaints (Passed)</span>
+                <span style={{ fontWeight: 600, color: "var(--adm-emerald)" }}>
+                  {run.classifiedComplaint}
+                </span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span className="adm-muted">Non-Complaints (Filtered)</span>
+                <span className="adm-subtle">{run.classifiedNonComplaint}</span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  paddingTop: 6,
+                  borderTop: "1px solid var(--adm-border)",
+                }}
+              >
+                <span className="adm-muted">Embeddings Generated</span>
+                <span>
+                  {run.embeddingsGenerated} ok / {run.embeddingErrors.length} fail
+                </span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span className="adm-muted">Classifier Calls</span>
+                <span className="adm-muted">
+                  {run.ollamaCalls} local · {run.openrouterCalls} cloud
+                </span>
+              </div>
+            </div>
           </div>
-        </td>
-      </tr>
 
-      {/* Structured Run Telemetry Drawer */}
-      {isExpanded && (
-        <tr style={{ background: "rgba(8, 9, 14, 0.95)" }}>
-          <td colSpan={7} style={{ padding: "18px 20px 24px" }}>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                gap: 14,
-              }}
-            >
-              {/* Mini-Card 1: Classification Funnel */}
-              <div
-                style={{
-                  background: "#161824",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "var(--r-md, 12px)",
-                  padding: "16px",
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#38BDF8", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                    1. Classification Funnel
-                  </span>
-                  <span style={{ fontSize: 10.5, color: "var(--ink-soft, #9496A6)" }}>
-                    cost: ${(run.classificationCostUsd || 0).toFixed(4)}
-                  </span>
-                </div>
+          {/* Card 2: Clustering & Similarity */}
+          <div className="adm-card-tight">
+            <div className="adm-panel-header" style={{ marginBottom: 10, paddingBottom: 8 }}>
+              <span className="adm-mono" style={{ fontSize: 11, fontWeight: 600, color: "var(--adm-violet-soft)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                2. Clustering &amp; Similarity
+              </span>
+              <span className="adm-badge adm-badge-violet">θ = {run.similarityThreshold}</span>
+            </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: 7, fontSize: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>Signals Considered:</span>
-                    <span style={{ fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>{run.signalsConsidered}</span>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>Complaints (Passed):</span>
-                    <span style={{ fontWeight: 600, color: "#10B981" }}>{run.classifiedComplaint}</span>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>Non-Complaints (Filtered):</span>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>{run.classifiedNonComplaint}</span>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 4, borderTop: "1px solid rgba(255,255,255,0.05)" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>Embeddings Generated:</span>
-                    <span style={{ fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>
-                      {run.embeddingsGenerated} ok / {run.embeddingErrors.length} fail
-                    </span>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>Classifier Calls:</span>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>
-                      {run.ollamaCalls} local · {run.openrouterCalls} cloud
-                    </span>
-                  </div>
-                </div>
+            <div className="adm-mono" style={{ display: "flex", flexDirection: "column", gap: 7, fontSize: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span className="adm-muted">Pairs Compared</span>
+                <span style={{ fontWeight: 600 }}>{run.pairsCompared}</span>
               </div>
-
-              {/* Mini-Card 2: Clustering & Similarity */}
-              <div
-                style={{
-                  background: "#161824",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "var(--r-md, 12px)",
-                  padding: "16px",
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#A78BFA", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                    2. Clustering & Similarity
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 10.5,
-                      color: "#A78BFA",
-                      background: "rgba(124, 58, 237, 0.15)",
-                      padding: "1px 6px",
-                      borderRadius: "4px",
-                    }}
-                  >
-                    θ = {run.similarityThreshold}
-                  </span>
-                </div>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: 7, fontSize: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>Pairs Compared:</span>
-                    <span style={{ fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>{run.pairsCompared}</span>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>Clusters Formed:</span>
-                    <span style={{ fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>{run.clustersFormed}</span>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>Passing Min Bar:</span>
-                    <span style={{ fontWeight: 600, color: "#10B981" }}>
-                      {run.clustersPassingBar} ({run.clustersPassingBarSinglePlatform} 1p / {run.clustersPassingBarMultiPlatform} 2p+)
-                    </span>
-                  </div>
-
-                  {run.funnel && (
-                    <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 4, borderTop: "1px solid rgba(255,255,255,0.05)" }}>
-                      <span style={{ color: "var(--ink-soft, #9496A6)" }}>Tiered Arbitration:</span>
-                      <span style={{ color: "#C4B5FD", fontWeight: 600 }}>
-                        {run.funnel.candidatesFound} cand → {run.funnel.groupsPassingGate} pass
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Size Distribution Badges */}
-                  <div style={{ marginTop: 4, display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)", fontSize: 11 }}>Sizes:</span>
-                    {Object.entries(run.clusterSizeDistribution).length === 0 ? (
-                      <span style={{ color: "var(--ink-soft, #9496A6)", fontSize: 11 }}>—</span>
-                    ) : (
-                      Object.entries(run.clusterSizeDistribution)
-                        .sort(([a], [b]) => a.localeCompare(b))
-                        .map(([size, count]) => (
-                          <span
-                            key={size}
-                            style={{
-                              fontSize: 10.5,
-                              padding: "1px 6px",
-                              borderRadius: "var(--r-chip, 100px)",
-                              background: "rgba(255, 255, 255, 0.05)",
-                              border: "1px solid rgba(255, 255, 255, 0.08)",
-                              color: "var(--ink, #F4F4F6)",
-                            }}
-                          >
-                            size {size}: <strong>{count}</strong>
-                          </span>
-                        ))
-                    )}
-                  </div>
-                </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span className="adm-muted">Clusters Formed</span>
+                <span style={{ fontWeight: 600 }}>{run.clustersFormed}</span>
               </div>
-
-              {/* Mini-Card 3: LLM & Drafting */}
-              <div
-                style={{
-                  background: "#161824",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "var(--r-md, 12px)",
-                  padding: "16px",
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#FBBF24", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                    3. LLM & Idea Drafting
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 10.5,
-                      color: run.drafted > 0 ? "#10B981" : "var(--ink-soft, #9496A6)",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {run.drafted} Created
-                  </span>
-                </div>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: 7, fontSize: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>OmniRoute Draft Calls:</span>
-                    <span style={{ fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>
-                      {run.omnirouteCalls} ({run.omnirouteAvgLatencyMs}ms avg)
-                    </span>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>OpenRouter Draft Calls:</span>
-                    <span style={{ fontWeight: 600, color: "var(--ink, #F4F4F6)" }}>
-                      {run.draftOpenrouterCalls} ({run.draftOpenrouterAvgLatencyMs}ms avg)
-                    </span>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>Competitive Checks:</span>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>
-                      {run.competitiveChecksRun} run (${(run.competitiveCheckCostUsd || 0).toFixed(4)})
-                    </span>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 4, borderTop: "1px solid rgba(255,255,255,0.05)" }}>
-                    <span style={{ color: "var(--ink-soft, #9496A6)" }}>Estimated Total Cost:</span>
-                    <span style={{ fontWeight: 600, color: "#FBBF24" }}>
-                      ${(
-                        (run.classificationCostUsd || 0) +
-                        (run.embeddingCostUsd || 0) +
-                        (run.competitiveCheckCostUsd || 0) +
-                        (run.funnel?.llmCostUsd || 0)
-                      ).toFixed(4)}{" "}
-                      USD
-                    </span>
-                  </div>
-                </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span className="adm-muted">Passing Min Bar</span>
+                <span style={{ fontWeight: 600, color: "var(--adm-emerald)" }}>
+                  {run.clustersPassingBar} ({run.clustersPassingBarSinglePlatform} 1p /{" "}
+                  {run.clustersPassingBarMultiPlatform} 2p+)
+                </span>
               </div>
-
-              {/* Mini-Card 4: Errors & Diagnostics */}
-              <div
-                style={{
-                  background: "#161824",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "var(--r-md, 12px)",
-                  padding: "16px",
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: allErrorsList.length === 0 ? "#10B981" : "var(--coral, #FF5E7E)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                    4. Diagnostics & Logs
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 10.5,
-                      padding: "1px 6px",
-                      borderRadius: "4px",
-                      background: allErrorsList.length === 0 ? "rgba(16, 185, 129, 0.12)" : "rgba(255, 94, 126, 0.15)",
-                      color: allErrorsList.length === 0 ? "#10B981" : "var(--coral, #FF5E7E)",
-                    }}
-                  >
-                    {allErrorsList.length} items
+              {run.funnel && (
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    paddingTop: 6,
+                    borderTop: "1px solid var(--adm-border)",
+                  }}
+                >
+                  <span className="adm-muted">Tiered Arbitration</span>
+                  <span style={{ color: "var(--adm-violet-soft)", fontWeight: 600 }}>
+                    {run.funnel.candidatesFound} cand → {run.funnel.groupsPassingGate} pass
                   </span>
                 </div>
-
-                {allErrorsList.length === 0 ? (
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      height: 100,
-                      gap: 6,
-                    }}
-                  >
-                    <span style={{ fontSize: 18, color: "#10B981" }}>✓</span>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: "#10B981" }}>
-                      Clean run — 0 errors
-                    </span>
-                    <span style={{ fontSize: 11, color: "var(--ink-soft, #9496A6)" }}>
-                      All pipeline stages completed nominally
-                    </span>
-                  </div>
+              )}
+              <div style={{ marginTop: 4, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                <span className="adm-subtle" style={{ fontSize: 11 }}>
+                  Sizes:
+                </span>
+                {Object.entries(run.clusterSizeDistribution).length === 0 ? (
+                  <span className="adm-subtle" style={{ fontSize: 11 }}>
+                    —
+                  </span>
                 ) : (
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 6,
-                      maxHeight: 120,
-                      overflowY: "auto",
-                      paddingRight: 4,
-                    }}
-                  >
-                    {allErrorsList.map((err, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          fontSize: 11,
-                          padding: "6px 8px",
-                          borderRadius: "6px",
-                          background: "rgba(255, 94, 126, 0.08)",
-                          border: "1px solid rgba(255, 94, 126, 0.2)",
-                          color: "var(--ink, #F4F4F6)",
-                          wordBreak: "break-word",
-                        }}
-                      >
-                        <span style={{ fontWeight: 700, color: "var(--coral, #FF5E7E)", marginRight: 6 }}>
-                          [{err.type}]
-                        </span>
-                        {err.msg}
-                      </div>
-                    ))}
-                  </div>
+                  Object.entries(run.clusterSizeDistribution)
+                    .sort(([a], [b]) => a.localeCompare(b))
+                    .map(([size, count]) => (
+                      <span key={size} className="adm-badge adm-badge-neutral">
+                        {size}: {count}
+                      </span>
+                    ))
                 )}
               </div>
             </div>
-          </td>
-        </tr>
-      )}
-    </>
+          </div>
+
+          {/* Card 3: LLM & Drafting */}
+          <div className="adm-card-tight">
+            <div className="adm-panel-header" style={{ marginBottom: 10, paddingBottom: 8 }}>
+              <span className="adm-mono" style={{ fontSize: 11, fontWeight: 600, color: "var(--adm-amber)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                3. LLM &amp; Drafting
+              </span>
+              <span className={`adm-badge ${run.drafted > 0 ? "adm-badge-emerald" : "adm-badge-neutral"}`}>
+                {run.drafted} Created
+              </span>
+            </div>
+
+            <div className="adm-mono" style={{ display: "flex", flexDirection: "column", gap: 7, fontSize: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span className="adm-muted">OmniRoute Draft Calls</span>
+                <span style={{ fontWeight: 600 }}>
+                  {run.omnirouteCalls} ({run.omnirouteAvgLatencyMs}ms avg)
+                </span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span className="adm-muted">OpenRouter Draft Calls</span>
+                <span style={{ fontWeight: 600 }}>
+                  {run.draftOpenrouterCalls} ({run.draftOpenrouterAvgLatencyMs}ms avg)
+                </span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span className="adm-muted">Competitive Checks</span>
+                <span className="adm-muted">
+                  {run.competitiveChecksRun} run (${(run.competitiveCheckCostUsd || 0).toFixed(4)})
+                </span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  paddingTop: 6,
+                  borderTop: "1px solid var(--adm-border)",
+                }}
+              >
+                <span className="adm-muted">Estimated Total Cost</span>
+                <span style={{ fontWeight: 600, color: "var(--adm-amber)" }}>
+                  ${totalCost.toFixed(4)} USD
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 4: Diagnostics & Logs */}
+          <div className="adm-card-tight">
+            <div className="adm-panel-header" style={{ marginBottom: 10, paddingBottom: 8 }}>
+              <span
+                className="adm-mono"
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: allErrorsList.length === 0 ? "var(--adm-emerald)" : "var(--adm-rose)",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.06em",
+                }}
+              >
+                4. Diagnostics &amp; Logs
+              </span>
+              <span
+                className={`adm-badge ${allErrorsList.length === 0 ? "adm-badge-emerald" : "adm-badge-rose"}`}
+              >
+                {allErrorsList.length} items
+              </span>
+            </div>
+
+            {allErrorsList.length === 0 ? (
+              <div style={{ padding: "14px 8px", textAlign: "center" }}>
+                <div className="adm-mono" style={{ fontSize: 12.5, fontWeight: 600, color: "var(--adm-emerald)" }}>
+                  Clean run — 0 errors
+                </div>
+                <div className="adm-subtle" style={{ fontSize: 11.5, marginTop: 3 }}>
+                  All pipeline stages completed nominally
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 200, overflowY: "auto" }}>
+                {allErrorsList.map((err, idx) => (
+                  <div
+                    key={idx}
+                    className="adm-mono"
+                    style={{
+                      fontSize: 11.5,
+                      padding: "7px 9px",
+                      borderRadius: "var(--adm-r-sm)",
+                      background: "var(--adm-rose-bg)",
+                      border: "1px solid rgba(244, 63, 94, 0.25)",
+                      color: "var(--adm-text)",
+                      wordBreak: "break-word",
+                    }}
+                  >
+                    <span style={{ fontWeight: 700, color: "var(--adm-rose)", marginRight: 6 }}>
+                      [{err.type}]
+                    </span>
+                    {err.msg}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="adm-drawer-foot" style={{ justifyContent: "space-between" }}>
+          <div style={{ display: "flex", gap: 6 }}>
+            <button
+              type="button"
+              className="adm-btn adm-btn-sm adm-btn-ghost"
+              disabled={!hasPrev}
+              onClick={onPrev}
+            >
+              Prev Run
+            </button>
+            <button
+              type="button"
+              className="adm-btn adm-btn-sm adm-btn-ghost"
+              disabled={!hasNext}
+              onClick={onNext}
+            >
+              Next Run
+            </button>
+          </div>
+          <button type="button" className="adm-btn adm-btn-sm" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
