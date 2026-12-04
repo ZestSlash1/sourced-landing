@@ -25,7 +25,7 @@ describe("indexnow", () => {
 
     process.env.INDEXNOW_KEY = "bad";
     expect(getIndexNowKey()).toBe(fallbackA);
-    expect(getIndexNowKeyLocation()).toBe("https://www.getsourced.dev/api/indexnow-key");
+    expect(getIndexNowKeyLocation()).toBe("https://www.getsourced.dev/indexnow-key.txt");
   });
 
   it("posts normalized same-host URLs to IndexNow API", async () => {
@@ -55,7 +55,7 @@ describe("indexnow", () => {
     expect(payload).toEqual({
       host: "www.getsourced.dev",
       key: "test-indexnow-key-1234",
-      keyLocation: "https://www.getsourced.dev/api/indexnow-key",
+      keyLocation: "https://www.getsourced.dev/indexnow-key.txt",
       urlList: [
         "https://www.getsourced.dev/feed/invoice-reconciler",
         "https://www.getsourced.dev/sitemap.xml",

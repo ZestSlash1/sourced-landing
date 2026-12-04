@@ -28,7 +28,7 @@ export function getIndexNowKey(): string {
 }
 
 export function getIndexNowKeyLocation(): string {
-  return absoluteUrl("/api/indexnow-key");
+  return absoluteUrl("/indexnow-key.txt");
 }
 
 function normalizeTargetUrls(urls: string[], expectedHost: string): string[] {

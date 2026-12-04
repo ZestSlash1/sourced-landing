@@ -57,8 +57,9 @@ const ORPHAN_EXPIRE_MS = 6 * 60 * 60 * 1000;
 const STALE_QUEUED_EXPIRE_MS = 24 * 60 * 60 * 1000;
 
 async function probeEndpoint(url: string, headers?: Record<string, string>): Promise<boolean> {
+  const normalizedUrl = url.replace("://localhost", "://127.0.0.1");
   try {
-    const res = await fetch(url, { headers, signal: AbortSignal.timeout(6000) });
+    const res = await fetch(normalizedUrl, { headers, signal: AbortSignal.timeout(12_000) });
     return res.ok;
   } catch {
     return false;
