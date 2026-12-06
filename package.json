@@ -2,6 +2,9 @@
   "name": "sourced-landing",
   "version": "0.1.0",
   "private": true,
+  "description": "Evidence-backed startup ideas mined from real developer complaints",
+  "license": "AGPL-3.0-only",
+  "repository": { "type": "git", "url": "git+https://github.com/ZestSlash1/sourced-landing.git" },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js 14 App Router, React 18, TypeScript, Framer Motion, CSS Keyframes & Conic Gradients, Vitest.
 
-**Spec:** [`docs/superpowers/specs/2026-09-06-magicui-rgb-overhaul-design.md`](file:///c:/Users/falcon/Downloads/sourced-nextjs/docs/superpowers/specs/2026-09-06-magicui-rgb-overhaul-design.md)
+**Spec:** [`docs/superpowers/specs/2026-09-06-magicui-rgb-overhaul-design.md`](../../../docs/superpowers/specs/2026-09-06-magicui-rgb-overhaul-design.md)
 
 ## Global Constraints
 
