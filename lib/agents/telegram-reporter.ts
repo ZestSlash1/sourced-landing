@@ -341,8 +341,12 @@ export async function reportNewDraftReady(
     replyMarkup: {
       inline_keyboard: [
         [
+          { text: "🔍 Inspect Dossier", callback_data: `dp:v:${idea.id}` },
           { text: "🚀 Publish Live", callback_data: `dp:p:${idea.id}` },
+        ],
+        [
           { text: "⭐ Feature & Publish", callback_data: `dp:f:${idea.id}` },
+          { text: "📡 Publish + Distribute", callback_data: `dp:pd:${idea.id}` },
         ],
         [{ text: "🗑️ Park Draft", callback_data: `dp:d:${idea.id}` }],
       ],
@@ -383,7 +387,11 @@ export async function reportNewLaunchPack(
         [
           { text: "📋 Copy X Thread", callback_data: `vp:x:${pack.ideaId}` },
           { text: "🦋 Copy Bluesky", callback_data: `vp:b:${pack.ideaId}` },
-          { text: "📧 Copy Newsletter", callback_data: `vp:n:${pack.ideaId}` },
+          { text: "📧 Copy Email", callback_data: `vp:n:${pack.ideaId}` },
+        ],
+        [
+          { text: "📢 Post TG Channel", callback_data: `vp:pub:telegram:${pack.ideaId}` },
+          { text: "⚡ Dispatch All", callback_data: `vp:all:${pack.ideaId}` },
         ],
       ],
     },

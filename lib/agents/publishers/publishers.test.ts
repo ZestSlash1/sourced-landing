@@ -6,6 +6,7 @@ import { publishToBluesky } from "./bluesky";
 import { publishToDevto } from "./devto";
 import { publishLaunchPack } from "./index";
 import { publishToPostiz } from "./postiz";
+import { publishToTelegramChannel } from "./telegram";
 
 function sampleIdea(): IdeaDrop {
   return {
@@ -72,6 +73,8 @@ describe("publishers", () => {
     delete process.env.POSTIZ_API_URL;
     delete process.env.POSTIZ_API_KEY;
     delete process.env.POSTIZ_INTEGRATION_IDS;
+    delete process.env.SOURCED_TELEGRAM_BOT_TOKEN;
+    delete process.env.SOURCED_TELEGRAM_CHANNEL_ID;
   });
 
   afterEach(() => {
@@ -297,10 +300,45 @@ describe("publishers", () => {
     });
   });
 
+  describe("telegram publisher", () => {
+    it("skips when SOURCED_TELEGRAM_CHANNEL_ID or bot token is missing", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      expect(await publishToTelegramChannel({ idea: sampleIdea(), pack: samplePack() })).toEqual({
+        channel: "telegram",
+        status: "skipped",
+        reason: "missing_credentials",
+      });
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it("publishes an editorial brief card with inline UTM CTA button", async () => {
+      process.env.SOURCED_TELEGRAM_BOT_TOKEN = "123:bot-token";
+      process.env.SOURCED_TELEGRAM_CHANNEL_ID = "@getsourced";
+
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true, result: { message_id: 42 } }), { status: 200 }),
+      );
+
+      const res = await publishToTelegramChannel({ idea: sampleIdea(), pack: samplePack() });
+      expect(res).toEqual({
+        channel: "telegram",
+        status: "published",
+        externalUrl: "https://t.me/getsourced/42",
+      });
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "https://api.telegram.org/bot123:bot-token/sendMessage",
+        expect.objectContaining({ method: "POST" }),
+      );
+      const body = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body));
+      expect(body.chat_id).toBe("@getsourced");
+      expect(body.reply_markup.inline_keyboard[0][0].url).toContain("utm_source=telegram");
+    });
+  });
+
   describe("publishLaunchPack", () => {
     it("skips alreadyPublishedChannels idempotently and separates newlyPublished vs pendingManual", async () => {
       process.env.DEVTO_API_KEY = "devto-key-123";
-      // Bluesky is already published; Postiz has no credentials -> pendingManual.
+      // Bluesky is already published; Postiz & Telegram have no credentials -> pendingManual.
       const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
         new Response(JSON.stringify({ url: "https://dev.to/sourced/drop-1" }), { status: 201 }),
       );
@@ -313,7 +351,7 @@ describe("publishers", () => {
 
       expect(fetchSpy).toHaveBeenCalledTimes(1);
       expect(out.newlyPublishedChannels).toEqual(["devto"]);
-      expect(out.pendingManualChannels).toEqual(["postiz"]);
+      expect(out.pendingManualChannels).toEqual(["postiz", "telegram"]);
       expect(out.results.find((r) => r.channel === "bluesky")).toEqual({
         channel: "bluesky",
         status: "skipped",

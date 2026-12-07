@@ -4,6 +4,11 @@
 **Date:** 2026-12-07
 
 ## Current state
+- **Telegram Bot Review & Publishing Studio (`/admin/telegram`, `app/api/admin/telegram/route.ts`, `lib/agents/publishers/telegram.ts`, `lib/agents/telegram-bot.ts`, `docs/superpowers/specs/2026-12-07-telegram-publishing-studio-design.md`)**:
+  - **Telegram Channel Publisher (`lib/agents/publishers/telegram.ts`, `events.ts`)**: Added `"telegram"` to `PUBLISH_CHANNELS` (`SOURCED_TELEGRAM_BOT_TOKEN` + `SOURCED_TELEGRAM_CHANNEL_ID`), posting editorial brief cards with inline `Read Full Build Brief →` UTM buttons and shared idempotent `distribution_published` event tracking (`publishAndRecordChannels`).
+  - **Interactive Bot Review & Publishing (`lib/agents/telegram-bot.ts`, `telegram-reporter.ts`)**: Upgraded `/queue` with pagination + `🔍 Inspect Dossier` (`dp:v:<id>`) + `📡 Publish + Distribute All` (`dp:pd:<id>`), and upgraded `/vault` with per-channel `✓`/`○` status badges and 1-tap `Post TG` / `Post Bsky` / `Post Dev.to` / `Dispatch All` buttons (`vp:pub:<channel>:<id>`, `vp:all:<id>`).
+  - **Obsidian Precision `/admin/telegram` Studio**: Built 3-column Telegram Studio (`app/admin/telegram/*`, `lib/agents/telegram-studio.ts`, `app/api/admin/telegram/route.ts`) with live interactive Telegram chat simulator, Markdown copy override, pre-flight quality gate, `Send Test to My DM`, and multi-channel dispatch matrix, wired into `AdminShell` and `⌘K` Command Palette.
+  - **Verification**: `npm run typecheck` (0 errors), `npm test` (91 files / 402 tests passing), and `npm run build` (clean).
 - **Arbiter `persistClusterKeys: Bad Request` Fix (`lib/ingest/raw-signals-repository.ts`, `lib/ingest/raw-signals-repository.test.ts`)**:
   - **Root cause**: Single-link clustering on 8,259 signals produced a largest cluster of 846 signals. `persistClusterKeys` passed all 846 UUIDs in a single `.in("id", ids)` PostgREST query string (~31 KB URL), triggering `400 Bad Request`. `listSignalsByIds` and `markSignalsDrafted` had the same unchunked `.in("id", ...)` pattern.
   - **Fix**: Added `chunkIds(..., 100)` in `lib/ingest/raw-signals-repository.ts` across `persistClusterKeys`, `listSignalsByIds`, and `markSignalsDrafted`, with unit tests in `lib/ingest/raw-signals-repository.test.ts`.

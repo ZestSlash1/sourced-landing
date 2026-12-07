@@ -1,7 +1,11 @@
 import "server-only";
 import { getIdeaById, listPendingReviewIdeas, upsertIdeaDrop } from "@/lib/idea-drops/repository";
 import { sendStudioPulseNow } from "./crew-runners";
-import { getDistributionPacks, getTeamSnapshot, updateAgentConfig } from "./state-store";
+import { generateDistributionPack } from "./distribution-generator";
+import { publishAndRecordChannels, readDistributionPublishedMap } from "./publishers/events";
+import { buildTelegramChannelPayload } from "./publishers/telegram";
+import { PUBLISH_CHANNELS, type PublishChannel, type PublishResult } from "./publishers/types";
+import { getDistributionPacks, getTeamSnapshot, updateAgentConfig, upsertDistributionPack } from "./state-store";
 import {
   agentLabel,
   codeSafe,
@@ -59,6 +63,7 @@ function mainMenuKeyboard(): InlineKeyboard {
         { text: "📜 Activity Log", callback_data: "menu:teamlog" },
         { text: "📈 Source ROI", callback_data: "menu:roi" },
       ],
+      [{ text: "🌐 Open Telegram Studio", url: "https://www.getsourced.dev/admin/telegram" }],
     ],
   };
 }
@@ -79,30 +84,55 @@ async function answerCallbackQuery(token: string, callbackQueryId: string, text?
   }
 }
 
-async function sendQueueMenu(chatId: number): Promise<void> {
+const QUEUE_PAGE_SIZE = 5;
+const VAULT_PAGE_SIZE = 3;
+
+function formatPublishResultLine(r: PublishResult): string {
+  const icon = r.status === "published" ? "✅" : r.status === "skipped" ? "⏭️" : "❌";
+  const detail = r.externalUrl ? ` — ${r.externalUrl}` : r.reason ? ` (${codeSafe(r.reason)})` : "";
+  return `${icon} *${escMd(r.channel)}*: \`${r.status}\`${detail}`;
+}
+
+async function sendQueueMenu(chatId: number, page = 0): Promise<void> {
   const pending = await listPendingReviewIdeas();
-  const slice = pending.slice(0, 8);
-  if (slice.length === 0) {
+  if (pending.length === 0) {
     await sendTelegramMessage("📋 *Pending Drops Queue*\n_No drops currently awaiting review._", { chatId });
     return;
   }
 
-  const lines = [`📋 *Pending Review Queue (${pending.length})*`, ""];
+  const totalPages = Math.max(1, Math.ceil(pending.length / QUEUE_PAGE_SIZE));
+  const safePage = Math.max(0, Math.min(page, totalPages - 1));
+  const start = safePage * QUEUE_PAGE_SIZE;
+  const slice = pending.slice(start, start + QUEUE_PAGE_SIZE);
+
+  const lines = [
+    `📋 *Pending Review Queue (${pending.length})* — Page ${safePage + 1}/${totalPages}`,
+    "",
+  ];
   const rows: InlineKeyboard["inline_keyboard"] = [];
 
   slice.forEach((idea, idx) => {
-    const n = idx + 1;
+    const n = start + idx + 1;
     const platforms = Array.from(new Set(idea.evidence.map((e) => e.platform))).length;
     lines.push(`*${n}. ${escMd(idea.title)}*`);
     lines.push(
       `   🏷️ \`${codeSafe(idea.category)}\`  •  🎯 \`${idea.demandScore}/100\`  •  📊 \`${idea.evidence.length}\` sig / \`${platforms}\` plat`,
     );
     rows.push([
-      { text: `🚀 #${n} Publish`, callback_data: `dp:p:${idea.id}` },
+      { text: `🔍 #${n} Inspect`, callback_data: `dp:v:${idea.id}` },
+      { text: `🚀 Publish`, callback_data: `dp:p:${idea.id}` },
       { text: `⭐ Feature`, callback_data: `dp:f:${idea.id}` },
       { text: `🗑️ Park`, callback_data: `dp:d:${idea.id}` },
     ]);
   });
+
+  if (totalPages > 1) {
+    const navRow: InlineKeyboard["inline_keyboard"][number] = [];
+    if (safePage > 0) navRow.push({ text: "← Prev", callback_data: `menu:queue:${safePage - 1}` });
+    navRow.push({ text: `${safePage + 1} / ${totalPages}`, callback_data: `menu:queue:${safePage}` });
+    if (safePage < totalPages - 1) navRow.push({ text: "Next →", callback_data: `menu:queue:${safePage + 1}` });
+    rows.push(navRow);
+  }
 
   await sendTelegramMessage(lines.join("\n"), {
     chatId,
@@ -110,25 +140,124 @@ async function sendQueueMenu(chatId: number): Promise<void> {
   });
 }
 
-async function sendVaultMenu(chatId: number): Promise<void> {
-  const packs = (await getDistributionPacks()).slice(0, 5);
+async function sendDropDossier(chatId: number, ideaId: string): Promise<void> {
+  const idea = await getIdeaById(ideaId);
+  if (!idea) {
+    await sendTelegramMessage(`❌ Drop \`${codeSafe(ideaId)}\` not found.`, { chatId });
+    return;
+  }
+
+  const platforms = Array.from(new Set(idea.evidence.map((e) => e.platform)));
+  const lines: string[] = [
+    `🔍 *DROP DOSSIER*  •  \`${codeSafe(idea.category)}\`  •  🎯 \`${idea.demandScore}/100\`  •  \`${codeSafe(idea.tier)}\``,
+    "",
+    `*${escMd(idea.title)}*`,
+    "",
+    `🔥 *Problem:* ${escMd(idea.problem.summary)}`,
+    `👤 *Who feels it:* ${escMd(idea.problem.whoFeelsIt)}`,
+    `📊 *Evidence:* \`${idea.evidence.length}\` signals (${escMd(platforms.join(", ") || "none")})`,
+  ];
+
+  for (const ev of idea.evidence.slice(0, 3)) {
+    const quote = ev.quote.trim().slice(0, 140);
+    lines.push(`   • [${escMd(ev.platform)}](${ev.url}): _"${escMd(quote)}${ev.quote.length > 140 ? "…" : ""}"_`);
+  }
+
+  if (idea.buildBrief.mvpScope.length > 0) {
+    lines.push("", "🛠️ *MVP Scope:*");
+    for (const m of idea.buildBrief.mvpScope.slice(0, 3)) {
+      lines.push(`   • ${escMd(m)}`);
+    }
+  }
+
+  if (idea.buildBrief.explicitlyCut.length > 0) {
+    lines.push("", "✂️ *Explicitly Cut:*");
+    for (const c of idea.buildBrief.explicitlyCut.slice(0, 2)) {
+      lines.push(`   • ${escMd(c)}`);
+    }
+  }
+
+  lines.push(
+    "",
+    `⏱️ *Build:* ~${idea.difficulty.estimatedHours}h · \`${codeSafe(idea.difficulty.skillFloor)}\``,
+  );
+  if (idea.competitiveLandscape?.verdict) {
+    lines.push(`🧭 *Competition:* \`${codeSafe(idea.competitiveLandscape.verdict)}\``);
+  }
+
+  await sendTelegramMessage(lines.join("\n"), {
+    chatId,
+    replyMarkup: {
+      inline_keyboard: [
+        [
+          { text: "🚀 Publish to Site", callback_data: `dp:p:${idea.id}` },
+          { text: "⭐ Feature & Publish", callback_data: `dp:f:${idea.id}` },
+        ],
+        [
+          { text: "📡 Publish + Distribute All", callback_data: `dp:pd:${idea.id}` },
+          { text: "🗑️ Park", callback_data: `dp:d:${idea.id}` },
+        ],
+        [{ text: "← Back to Queue", callback_data: "menu:queue:0" }],
+      ],
+    },
+  });
+}
+
+async function sendVaultMenu(chatId: number, page = 0): Promise<void> {
+  const packs = await getDistributionPacks();
   if (packs.length === 0) {
     await sendTelegramMessage("📦 *Launch Vault*\n_No distribution packs stockpiled yet._", { chatId });
     return;
   }
 
-  const lines = [`📦 *Launch Vault (${packs.length} recent)*`, ""];
+  const publishedMap = await readDistributionPublishedMap().catch(() => new Map());
+  const totalPages = Math.max(1, Math.ceil(packs.length / VAULT_PAGE_SIZE));
+  const safePage = Math.max(0, Math.min(page, totalPages - 1));
+  const start = safePage * VAULT_PAGE_SIZE;
+  const slice = packs.slice(start, start + VAULT_PAGE_SIZE);
+
+  const lines = [
+    `📦 *Launch Vault (${packs.length} packs)* — Page ${safePage + 1}/${totalPages}`,
+    "",
+  ];
   const rows: InlineKeyboard["inline_keyboard"] = [];
-  packs.forEach((p, idx) => {
-    const n = idx + 1;
+
+  slice.forEach((p, idx) => {
+    const n = start + idx + 1;
+    const entry = publishedMap.get(p.slug);
+    const chSet = entry?.channels ?? new Set<PublishChannel>();
+    const badges = [
+      `🦋${chSet.has("bluesky") ? "✓" : "○"}`,
+      `📝${chSet.has("devto") ? "✓" : "○"}`,
+      `📣${chSet.has("postiz") ? "✓" : "○"}`,
+      `📢${chSet.has("telegram") ? "✓" : "○"}`,
+    ].join(" ");
+
     lines.push(`*${n}. ${escMd(p.title)}*`);
-    lines.push(`   _${escMd(p.shortHook.slice(0, 120))}_`);
+    lines.push(`   _${escMd(p.shortHook.slice(0, 110))}_`);
+    lines.push(`   📡 Channels: ${badges}`);
+
     rows.push([
-      { text: `📋 #${n} X Thread`, callback_data: `vp:x:${p.ideaId}` },
-      { text: `🦋 Bluesky`, callback_data: `vp:b:${p.ideaId}` },
+      { text: `📋 #${n} X`, callback_data: `vp:x:${p.ideaId}` },
+      { text: `🦋 Bsky`, callback_data: `vp:b:${p.ideaId}` },
       { text: `📧 Email`, callback_data: `vp:n:${p.ideaId}` },
+      { text: `📢 TG Copy`, callback_data: `vp:t:${p.ideaId}` },
+    ]);
+    rows.push([
+      { text: `🚀 Post TG`, callback_data: `vp:pub:telegram:${p.ideaId}` },
+      { text: `🦋 Post Bsky`, callback_data: `vp:pub:bluesky:${p.ideaId}` },
+      { text: `📝 Post Dev.to`, callback_data: `vp:pub:devto:${p.ideaId}` },
+      { text: `⚡ Dispatch All`, callback_data: `vp:all:${p.ideaId}` },
     ]);
   });
+
+  if (totalPages > 1) {
+    const navRow: InlineKeyboard["inline_keyboard"][number] = [];
+    if (safePage > 0) navRow.push({ text: "← Prev", callback_data: `menu:vault:${safePage - 1}` });
+    navRow.push({ text: `${safePage + 1} / ${totalPages}`, callback_data: `menu:vault:${safePage}` });
+    if (safePage < totalPages - 1) navRow.push({ text: "Next →", callback_data: `menu:vault:${safePage + 1}` });
+    rows.push(navRow);
+  }
 
   await sendTelegramMessage(lines.join("\n"), {
     chatId,
@@ -175,12 +304,14 @@ async function handleAction(action: string, chatId: number): Promise<void> {
     await sendTelegramMessage(formatActivityLogMessage(snap.runtime.activityLog, 15), { chatId });
     return;
   }
-  if (action === "menu:queue") {
-    await sendQueueMenu(chatId);
+  if (action === "menu:queue" || action.startsWith("menu:queue:")) {
+    const page = action.startsWith("menu:queue:") ? Number(action.slice("menu:queue:".length)) || 0 : 0;
+    await sendQueueMenu(chatId, page);
     return;
   }
-  if (action === "menu:vault") {
-    await sendVaultMenu(chatId);
+  if (action === "menu:vault" || action.startsWith("menu:vault:")) {
+    const page = action.startsWith("menu:vault:") ? Number(action.slice("menu:vault:".length)) || 0 : 0;
+    await sendVaultMenu(chatId, page);
     return;
   }
   if (action === "menu:roi") {
@@ -245,6 +376,12 @@ async function handleAction(action: string, chatId: number): Promise<void> {
   if (action.startsWith("dp:")) {
     const [, mode, ideaId] = action.split(":", 3);
     if (!ideaId) return;
+
+    if (mode === "v") {
+      await sendDropDossier(chatId, ideaId);
+      return;
+    }
+
     const idea = await getIdeaById(ideaId);
     if (!idea) {
       await sendTelegramMessage(`❌ Drop \`${codeSafe(ideaId)}\` not found.`, { chatId });
@@ -264,27 +401,88 @@ async function handleAction(action: string, chatId: number): Promise<void> {
       ...(mode === "f" ? { featured: true } : {}),
     });
 
-    if (updated.status === "published") {
-      await sendTelegramMessage(
-        `✅ *Published Live${mode === "f" ? " (Featured)" : ""}:* ${escMd(updated.title)}\n🔗 https://www.getsourced.dev/feed/${updated.slug}`,
-        { chatId },
-      );
-    } else {
+    if (updated.status !== "published") {
       await sendTelegramMessage(
         `⚠️ Evidence gate held *${escMd(updated.title)}* as \`${codeSafe(updated.status)}\`. Review in /admin/pending.`,
         { chatId },
       );
+      return;
     }
+
+    if (mode === "pd") {
+      const packs = await getDistributionPacks();
+      let pack = packs.find((p) => p.ideaId === updated.id);
+      if (!pack) {
+        pack = await generateDistributionPack(updated);
+        await upsertDistributionPack(pack);
+      }
+      const distOut = await publishAndRecordChannels({ idea: updated, pack });
+      const lines = [
+        `✅ *Published & Dispatched:* ${escMd(updated.title)}`,
+        `🔗 https://www.getsourced.dev/feed/${updated.slug}`,
+        "",
+        ...distOut.results.map(formatPublishResultLine),
+      ];
+      await sendTelegramMessage(lines.join("\n"), { chatId });
+      return;
+    }
+
+    await sendTelegramMessage(
+      `✅ *Published Live${mode === "f" ? " (Featured)" : ""}:* ${escMd(updated.title)}\n🔗 https://www.getsourced.dev/feed/${updated.slug}`,
+      { chatId },
+    );
     return;
   }
 
   if (action.startsWith("vp:")) {
-    const [, mode, ideaId] = action.split(":", 3);
+    const parts = action.split(":");
+    const mode = parts[1];
+    if (!mode) return;
+
+    if (mode === "pub" || mode === "all") {
+      const targetChannel = mode === "pub" ? (parts[2] as PublishChannel) : null;
+      const ideaId = mode === "pub" ? parts[3] : parts[2];
+      if (!ideaId) return;
+      if (targetChannel && !PUBLISH_CHANNELS.includes(targetChannel)) return;
+
+      const [packs, idea] = await Promise.all([getDistributionPacks(), getIdeaById(ideaId)]);
+      const pack = packs.find((p) => p.ideaId === ideaId);
+      if (!pack || !idea) {
+        await sendTelegramMessage(`❌ Drop or launch pack for \`${codeSafe(ideaId)}\` not found.`, { chatId });
+        return;
+      }
+
+      const out = await publishAndRecordChannels({
+        idea,
+        pack,
+        ...(targetChannel ? { channels: [targetChannel], force: true } : {}),
+      });
+      const lines = [
+        `📡 *Distribution Results (${escMd(pack.title)}):*`,
+        ...out.results.map(formatPublishResultLine),
+      ];
+      await sendTelegramMessage(lines.join("\n"), { chatId });
+      return;
+    }
+
+    const ideaId = parts[2];
     if (!ideaId) return;
     const packs = await getDistributionPacks();
     const pack = packs.find((p) => p.ideaId === ideaId);
     if (!pack) {
       await sendTelegramMessage(`❌ Launch pack for \`${codeSafe(ideaId)}\` not found.`, { chatId });
+      return;
+    }
+
+    if (mode === "t") {
+      const idea = await getIdeaById(ideaId);
+      const tgText = idea
+        ? buildTelegramChannelPayload(idea).text
+        : `${pack.title}\n\n${pack.shortHook}\n\n${pack.url}`;
+      await sendTelegramMessage(
+        `📢 *Tap to Copy Telegram Channel Post (${escMd(pack.title)}):*\n\`\`\`\n${codeSafe(tgText)}\n\`\`\``,
+        { chatId },
+      );
       return;
     }
 

@@ -14,6 +14,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  Send,
   Server,
   Sparkles,
   Sun,
@@ -32,6 +33,7 @@ export type AdminNavHref =
   | "/admin/pending"
   | "/admin/analytics"
   | "/admin/team"
+  | "/admin/telegram"
   | "/admin/oracle";
 
 interface NavItem {
@@ -54,6 +56,7 @@ const NAV_GROUPS: ReadonlyArray<{ group: string; items: ReadonlyArray<NavItem> }
     items: [
       { href: "/admin/analytics", label: "Analytics", icon: BarChart3, liveDot: true },
       { href: "/admin/team", label: "Agent Crew", icon: Bot },
+      { href: "/admin/telegram", label: "Telegram Studio", icon: Send },
     ],
   },
   {
@@ -67,6 +70,7 @@ const ROUTE_LABELS: Record<AdminNavHref, string> = {
   "/admin/pending": "Pending",
   "/admin/analytics": "Analytics",
   "/admin/team": "Agent Crew",
+  "/admin/telegram": "Telegram Studio",
   "/admin/oracle": "Oracle Host",
 };
 
