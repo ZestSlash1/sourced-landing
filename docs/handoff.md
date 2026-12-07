@@ -1,9 +1,13 @@
 # Handoff Note
 
 **Last updated by:** Antigravity
-**Date:** 2026-12-05
+**Date:** 2026-12-07
 
 ## Current state
+- **Arbiter `persistClusterKeys: Bad Request` Fix (`lib/ingest/raw-signals-repository.ts`, `lib/ingest/raw-signals-repository.test.ts`)**:
+  - **Root cause**: Single-link clustering on 8,259 signals produced a largest cluster of 846 signals. `persistClusterKeys` passed all 846 UUIDs in a single `.in("id", ids)` PostgREST query string (~31 KB URL), triggering `400 Bad Request`. `listSignalsByIds` and `markSignalsDrafted` had the same unchunked `.in("id", ...)` pattern.
+  - **Fix**: Added `chunkIds(..., 100)` in `lib/ingest/raw-signals-repository.ts` across `persistClusterKeys`, `listSignalsByIds`, and `markSignalsDrafted`, with unit tests in `lib/ingest/raw-signals-repository.test.ts`.
+  - **Verification**: `npx vitest run lib/ingest/raw-signals-repository.test.ts` (3/3), `npm run typecheck` (0 errors), `npm test` (90 files / 395 tests passing), and live `persistClusterKeys` against Supabase (`assignments: 2656`, `written: 1229`, exit 0). Note: sync/restart the `sourced-falcon-worker` on `zebi-sg-01` if it isn't running this updated file yet.
 - **Sourced Growth Engine — SEO/GEO, Viral Auto-Distribution & Conversion/Referral Loop (`docs/superpowers/specs/2026-12-05-growth-engine-design.md`)**:
   - **Track A (Conversion, Email Drips & Share-to-Unlock Referrals)**:
     - Added deterministic `events`-backed referral engine (`lib/referrals/store.ts`, `lib/referrals/client.ts`, `app/api/referrals/claim/route.ts`) awarding +1 bonus brief unlock per unique referred signup (capped at 10, read by `lib/idea-drops/resolve-access.ts` & `lib/idea-drops/quota.ts`).

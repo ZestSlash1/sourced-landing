@@ -231,14 +231,27 @@ export async function saveClassifications(
  * source links). Ids with no matching row (a signal deleted after the idea
  * was drafted) are silently absent from the result rather than erroring.
  */
+const ID_IN_CHUNK_SIZE = 100;
+
+function chunkIds(ids: string[], size = ID_IN_CHUNK_SIZE): string[][] {
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += size) {
+    chunks.push(ids.slice(i, i + size));
+  }
+  return chunks;
+}
+
 export async function listSignalsByIds(ids: string[]): Promise<RawSignal[]> {
   if (ids.length === 0) return [];
 
   const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase.from(TABLE).select("*").in("id", ids);
-
-  if (error) throw new Error(`listSignalsByIds: ${error.message}`);
-  return (data as RawSignalRow[]).map(rowToSignal);
+  const rows: RawSignalRow[] = [];
+  for (const idChunk of chunkIds(ids)) {
+    const { data, error } = await supabase.from(TABLE).select("*").in("id", idChunk);
+    if (error) throw new Error(`listSignalsByIds: ${error.message}`);
+    rows.push(...((data ?? []) as RawSignalRow[]));
+  }
+  return rows.map(rowToSignal);
 }
 
 /** Signals not yet folded into a draft, newest first — clustering's input pool. */
@@ -389,13 +402,17 @@ export async function persistClusterKeys(assignments: { signalId: string; cluste
     const chunk = entries.slice(i, i + BATCH_SIZE);
     const results = await Promise.all(
       chunk.map(async ([clusterKey, ids]) => {
-        const { error, count } = await supabase
-          .from(TABLE)
-          .update({ cluster_key: clusterKey }, { count: "exact" })
-          .in("id", ids)
-          .or(`cluster_key.is.null,cluster_key.neq.${clusterKey}`);
-        if (error) throw new Error(`persistClusterKeys: ${error.message}`);
-        return count ?? 0;
+        let clusterWritten = 0;
+        for (const idChunk of chunkIds(ids)) {
+          const { error, count } = await supabase
+            .from(TABLE)
+            .update({ cluster_key: clusterKey }, { count: "exact" })
+            .in("id", idChunk)
+            .or(`cluster_key.is.null,cluster_key.neq.${clusterKey}`);
+          if (error) throw new Error(`persistClusterKeys: ${error.message}`);
+          clusterWritten += count ?? 0;
+        }
+        return clusterWritten;
       }),
     );
     written += results.reduce((acc, c) => acc + c, 0);
@@ -434,10 +451,11 @@ export async function markSignalsDrafted(signalIds: string[], ideaId: string): P
   if (signalIds.length === 0) return;
 
   const supabase = getSupabaseServerClient();
-  const { error } = await supabase
-    .from(TABLE)
-    .update({ drafted_idea_id: ideaId })
-    .in("id", signalIds);
-
-  if (error) throw new Error(`markSignalsDrafted: ${error.message}`);
+  for (const idChunk of chunkIds(signalIds)) {
+    const { error } = await supabase
+      .from(TABLE)
+      .update({ drafted_idea_id: ideaId })
+      .in("id", idChunk);
+    if (error) throw new Error(`markSignalsDrafted: ${error.message}`);
+  }
 }
