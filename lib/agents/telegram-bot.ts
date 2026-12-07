@@ -16,6 +16,7 @@ import {
   type InlineKeyboard,
 } from "./telegram-reporter";
 import { isAgentId } from "./types";
+import { handleOutreachAction, handleOutreachCommand } from "@/lib/outreach/telegram-controls";
 
 export interface TelegramUpdate {
   update_id: number;
@@ -62,6 +63,7 @@ function mainMenuKeyboard(): InlineKeyboard {
         { text: "📜 Activity Log", callback_data: "menu:teamlog" },
         { text: "📈 Source ROI", callback_data: "menu:roi" },
       ],
+      [{ text: "📣 Outreach Team", callback_data: "or:status" }],
       [{ text: "🌐 Open Telegram Studio", url: "https://www.getsourced.dev/admin/telegram" }],
     ],
   };
@@ -283,6 +285,8 @@ async function sendRoiMenu(chatId: number): Promise<void> {
 }
 
 async function handleAction(action: string, chatId: number): Promise<void> {
+  if (await handleOutreachAction(action, chatId)) return;
+
   if (action === "menu:start") {
     await sendTelegramMessage(
       `🛰️ ${b("Sourced Autonomous Studio — Control Center")}\nSelect an operation below:`,
@@ -515,6 +519,8 @@ async function handleTextCommand(text: string, chatId: number): Promise<void> {
     await handleAction("menu:vault", chatId);
   } else if (cmd === "/roi" || cmd === "/stats") {
     await handleAction("menu:roi", chatId);
+  } else if (cmd === "/outreach") {
+    await handleOutreachCommand(args, chatId);
   } else if (cmd === "/autopilot") {
     if (args.length === 0) {
       const snap = await getTeamSnapshot();
@@ -589,6 +595,7 @@ export async function startTelegramBotLoop(shouldStop: () => boolean): Promise<v
         { command: "autopilot", description: "Configure autopilot, quiet mode & pulse" },
         { command: "teamlog", description: "Latest 15 crew activity events" },
         { command: "roi", description: "Source complaint yield & Scout weights" },
+        { command: "outreach", description: "Outreach team: status, pause, resume, queue" },
       ],
     }),
     signal: AbortSignal.timeout(10_000),
