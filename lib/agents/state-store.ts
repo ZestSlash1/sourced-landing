@@ -27,12 +27,12 @@ const EVENT_TYPES = {
   vault: "agent_distribution_vault",
 } as const;
 
-function deterministicId(key: string): string {
+export function deterministicId(key: string): string {
   const hash = createHash("sha256").update(key).digest("hex");
   return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
 }
 
-async function readEventJson<T>(key: string): Promise<T | null> {
+export async function readEventJson<T>(key: string): Promise<T | null> {
   const supabase = getSupabaseServerClient();
   const { data, error } = await supabase
     .from("events")
@@ -45,7 +45,7 @@ async function readEventJson<T>(key: string): Promise<T | null> {
   return data.metadata as T;
 }
 
-async function writeEventJson(key: string, eventType: string, metadata: unknown): Promise<void> {
+export async function writeEventJson(key: string, eventType: string, metadata: unknown): Promise<void> {
   const supabase = getSupabaseServerClient();
   const { error } = await supabase.from("events").upsert(
     {

@@ -1,9 +1,20 @@
 import { buildUtmUrl } from "@/lib/agents/distribution-generator";
-import { codeSafe, escMd, TELEGRAM_MAX_TEXT_LEN } from "@/lib/agents/telegram-reporter";
+import {
+  b,
+  code,
+  customTextToTelegramHtml,
+  escapeHtml,
+  htmlToPlainText,
+  i,
+  quote,
+  truncateTelegramHtml,
+} from "@/lib/agents/telegram-html";
+import { TELEGRAM_MAX_TEXT_LEN } from "@/lib/agents/telegram-reporter";
 import type { IdeaDrop } from "@/types/idea-drop";
 import type { PublishContext, PublishResult } from "./types";
 
 export interface TelegramChannelPayload {
+  /** Telegram HTML (`parse_mode: "HTML"`): every dynamic value is escaped, so UTM `_`/`&` can never break it. */
   text: string;
   ctaUrl: string;
   ctaLabel: string;
@@ -14,9 +25,10 @@ export function buildTelegramChannelPayload(idea: IdeaDrop, customText?: string)
   const ctaLabel = "Read Full Build Brief →";
 
   if (customText && customText.trim().length > 0) {
-    const trimmed = customText.trim();
+    // The Studio editor uses a light Markdown-ish syntax (*bold*, _italic_, `code`).
+    // Convert it to HTML with everything escaped and URLs left untouched.
     return {
-      text: trimmed.length > TELEGRAM_MAX_TEXT_LEN ? `${trimmed.slice(0, TELEGRAM_MAX_TEXT_LEN - 3)}...` : trimmed,
+      text: truncateTelegramHtml(customTextToTelegramHtml(customText.trim()), TELEGRAM_MAX_TEXT_LEN),
       ctaUrl,
       ctaLabel,
     };
@@ -28,31 +40,30 @@ export function buildTelegramChannelPayload(idea: IdeaDrop, customText?: string)
   const topQuote = idea.evidence[0]?.quote?.trim();
 
   const lines = [
-    `⚡ *NEW SOURCED BRIEF*  •  \`${codeSafe(idea.category)}\`  •  🎯 \`${idea.demandScore}/100\``,
+    `⚡ ${b("NEW SOURCED BRIEF")}  •  ${code(idea.category)}  •  🎯 ${code(`${idea.demandScore}/100`)}`,
     "",
-    `*${escMd(idea.title)}*`,
+    b(idea.title),
     "",
-    `${escMd(idea.problem.summary)}`,
+    escapeHtml(idea.problem.summary),
     "",
-    `👤 *Who feels it:* ${escMd(idea.problem.whoFeelsIt)}`,
-    `📊 *Evidence:* \`${idea.evidence.length}\` verified signals across _${escMd(platformLabel)}_`,
+    `👤 ${b("Who feels it:")} ${escapeHtml(idea.problem.whoFeelsIt)}`,
+    `📊 ${b("Evidence:")} ${code(idea.evidence.length)} verified signals across ${i(platformLabel)}`,
   ];
 
   if (topQuote) {
-    lines.push(`> _"${escMd(topQuote.slice(0, 180))}${topQuote.length > 180 ? "…" : ""}"_`);
+    lines.push(quote(`"${topQuote.slice(0, 180)}${topQuote.length > 180 ? "…" : ""}"`));
   }
 
   if (mvpItems.length > 0) {
-    lines.push("", "🛠️ *Weekend MVP Scope:*");
+    lines.push("", `🛠️ ${b("Weekend MVP Scope:")}`);
     for (const item of mvpItems) {
-      lines.push(`• ${escMd(item)}`);
+      lines.push(`• ${escapeHtml(item)}`);
     }
   }
 
-  lines.push("", `⏱️ *Build:* ~${idea.difficulty.estimatedHours}h · \`${codeSafe(idea.difficulty.skillFloor)}\``);
+  lines.push("", `⏱️ ${b("Build:")} ~${idea.difficulty.estimatedHours}h · ${code(idea.difficulty.skillFloor)}`);
 
-  const rawText = lines.join("\n");
-  const text = rawText.length > TELEGRAM_MAX_TEXT_LEN ? `${rawText.slice(0, TELEGRAM_MAX_TEXT_LEN - 3)}...` : rawText;
+  const text = truncateTelegramHtml(lines.join("\n"), TELEGRAM_MAX_TEXT_LEN);
 
   return { text, ctaUrl, ctaLabel };
 }
@@ -84,7 +95,6 @@ export async function publishToTelegramChannel({ idea, customText }: PublishCont
   const endpoint = `https://api.telegram.org/bot${token}/sendMessage`;
   const payloadBase = {
     chat_id: channelId,
-    text,
     disable_web_page_preview: true,
     reply_markup: {
       inline_keyboard: [[{ text: ctaLabel, url: ctaUrl }]],
@@ -95,7 +105,7 @@ export async function publishToTelegramChannel({ idea, customText }: PublishCont
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...payloadBase, parse_mode: "Markdown" }),
+      body: JSON.stringify({ ...payloadBase, text, parse_mode: "HTML" }),
       signal: AbortSignal.timeout(15_000),
     });
 
@@ -108,12 +118,13 @@ export async function publishToTelegramChannel({ idea, customText }: PublishCont
       };
     }
 
-    // Retry without Markdown parse_mode so dynamic prose never blocks publishing.
+    // HTML mode only reserves & < > (all escaped), so a 400 here is unexpected; retry as
+    // plain text (tags stripped) so a formatting edge case never blocks publishing.
     if (res.status === 400) {
       const retry = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payloadBase),
+        body: JSON.stringify({ ...payloadBase, text: htmlToPlainText(text) }),
         signal: AbortSignal.timeout(15_000),
       });
       if (retry.ok) {
