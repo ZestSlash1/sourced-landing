@@ -12,7 +12,7 @@
 
 **Tech Stack:** Next.js 14/15 App Router, React 18, Three.js, Vanilla CSS / CSS Custom Properties, Vitest.
 
-**Spec:** [antigravity-brief.md](file:///c:/Users/falcon/Downloads/sourced-nextjs/antigravity-brief.md) & [sourced-pipeline-hero.html](file:///c:/Users/falcon/Downloads/sourced-nextjs/sourced-pipeline-hero.html)
+**Spec:** [antigravity-brief.md](../../specs/antigravity-brief.md) & [sourced-pipeline-hero.html](../../../sourced-pipeline-hero.html)
 
 ## Global Constraints
 

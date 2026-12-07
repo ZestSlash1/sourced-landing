@@ -49,7 +49,7 @@
    - `bluesky.ts`: Direct ATProto `com.atproto.server.createSession` + `com.atproto.repo.createRecord` using `BLUESKY_HANDLE` + `BLUESKY_APP_PASSWORD`.
    - `devto.ts`: Direct Dev.to `POST https://dev.to/api/articles` using `DEVTO_API_KEY`, publishing structured teardown with `canonical_url` pointing back to `https://www.getsourced.dev/feed/<slug>`.
    - `postiz.ts`: Self-hosted `gitroomhq/postiz-app` Public API client (`POSTIZ_API_URL`, `POSTIZ_API_KEY`) for scheduling/posting to X, LinkedIn, Threads, Discord.
-   - `deploy/postiz/docker-compose.yml`: Ready-to-run Docker Compose file for `zebi-sg-01`.
+   - `deploy/postiz/docker-compose.yml`: Ready-to-run Docker Compose file for the worker host.
 3. **Idempotent `distributor` Execution (`lib/agents/crew-runners.ts`)**
    - For each newly generated or unposted launch pack, attempts auto-publishing to all configured channels (`bluesky`, `devto`, `postiz`).
    - Records `published_channels` per drop in `events` (`event_type = "distribution_published"`) to guarantee idempotency.
@@ -60,4 +60,4 @@
 ## Verification Plan
 - Unit tests (`vitest`) for every new module: referral store & bonus calculation, email unification & welcome/quota drips, IndexNow client, `seo` worker runner, UTM helper, and Bluesky/Dev.to/Postiz publishers (mocked `fetch`).
 - Full `npm run typecheck` (0 errors) and `npm test` (all suites passing).
-- Update `HANDOFF.md` with exact files, env vars, and `zebi-sg-01` Postiz setup steps.
+- Update `docs/handoff.md` with exact files, env vars, and the worker host Postiz setup steps.
