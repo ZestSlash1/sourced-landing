@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  escMd,
+  escapeHtml,
   formatActivityLogMessage,
   formatPulseMessage,
   formatTeamRosterMessage,
@@ -55,8 +55,10 @@ describe("telegram-reporter", () => {
     else process.env.TELEGRAM_ALLOWED_USER_ID = origUid;
   });
 
-  it("escapes Telegram Markdown v1 characters", () => {
-    expect(escMd("hello_world *bold* `code` [link")).toBe("hello\\_world \\*bold\\* \\`code\\` \\[link");
+  it("escapes only the three characters Telegram HTML mode reserves", () => {
+    expect(escapeHtml("a < b && c > d")).toBe("a &lt; b &amp;&amp; c &gt; d");
+    // Underscores, asterisks and backticks are inert in HTML mode.
+    expect(escapeHtml("hello_world *bold* `code` [link")).toBe("hello_world *bold* `code` [link");
   });
 
   it("formats /team roster with all 7 agents and valid <=64-byte callback_data", () => {
@@ -84,7 +86,7 @@ describe("telegram-reporter", () => {
       nowMs: Date.parse("2026-12-03T09:00:00.000Z"),
     });
     expect(pulse).toContain("Sourced — Autonomous Studio Pulse");
-    expect(pulse).toContain("*31* drops");
+    expect(pulse).toContain("<b>31</b> drops");
     expect(pulse).toContain("hackernews (32%)");
 
     const logText = formatActivityLogMessage([
@@ -111,7 +113,22 @@ describe("telegram-reporter", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("retries without parse_mode when Telegram rejects Markdown", async () => {
+  it("sends with parse_mode HTML first", async () => {
+    process.env.SOURCED_TELEGRAM_BOT_TOKEN = "123:test";
+    process.env.TELEGRAM_ALLOWED_USER_ID = "999999";
+
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+
+    expect(await sendTelegramMessage("<b>hello</b>")).toBe(true);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body));
+    expect(body.parse_mode).toBe("HTML");
+    expect(body.text).toBe("<b>hello</b>");
+  });
+
+  it("falls back to tag-free plain text only if Telegram unexpectedly rejects the HTML", async () => {
     process.env.SOURCED_TELEGRAM_BOT_TOKEN = "123:test";
     process.env.TELEGRAM_ALLOWED_USER_ID = "999999";
 
@@ -120,11 +137,47 @@ describe("telegram-reporter", () => {
       .mockResolvedValueOnce(new Response("Bad Request: can't parse entities", { status: 400 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
 
-    const ok = await sendTelegramMessage("broken *markdown");
+    const ok = await sendTelegramMessage("<b>Ship</b> it &amp; relax");
     expect(ok).toBe(true);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     const secondBody = JSON.parse(String(fetchSpy.mock.calls[1][1]?.body));
     expect(secondBody.parse_mode).toBeUndefined();
+    expect(secondBody.text).toBe("Ship it & relax");
+  });
+
+  it("keeps UTM URLs with underscores intact in Launch Vault cards (the original Markdown bug)", async () => {
+    process.env.SOURCED_TELEGRAM_BOT_TOKEN = "123:test";
+    process.env.TELEGRAM_ALLOWED_USER_ID = "999999";
+
+    const bodies: Record<string, unknown>[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    });
+
+    const utm = "https://www.getsourced.dev/feed/x?utm_source=x&utm_medium=social&utm_campaign=drop-x";
+    await reportNewLaunchPack(
+      {
+        ideaId: "i-1",
+        slug: "x",
+        title: "A & B <Tool>",
+        url: "https://www.getsourced.dev/feed/x",
+        shortHook: `Hook ${utm}`,
+        blueskyPost: "b",
+        xThread: ["1"],
+        newsletterBlurb: "n",
+        generatedAt: "2026-12-08T00:00:00.000Z",
+      },
+      false,
+    );
+
+    expect(bodies).toHaveLength(1);
+    const text = String(bodies[0].text);
+    expect(bodies[0].parse_mode).toBe("HTML");
+    // `&` is the only character in the URL that needs escaping; `_` is left alone.
+    expect(text).toContain("utm_source=x&amp;utm_medium=social&amp;utm_campaign=drop-x");
+    expect(text).not.toContain("\\_");
+    expect(text).toContain("<b>A &amp; B &lt;Tool&gt;</b>");
   });
 
   it("keeps callback_data within 64 bytes on alerts, drafts, and vault cards", async () => {
