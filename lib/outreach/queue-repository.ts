@@ -303,6 +303,20 @@ export async function listDropIdsWithDrip(ideaIds: string[]): Promise<Set<string
   return found;
 }
 
+/** Channel + time of every open `queued` row; planners use it to stagger new slots away from existing ones. */
+export async function listQueuedSlots(limit = 2000): Promise<{ channel: OutreachChannel; scheduledAt: string }[]> {
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select("channel, scheduled_at")
+    .eq("status", "queued")
+    .limit(limit);
+  if (error) throw new Error(`listQueuedSlots failed: ${error.message}`);
+  return ((data ?? []) as { channel: string; scheduled_at: string }[])
+    .filter((r) => isOutreachChannel(r.channel))
+    .map((r) => ({ channel: r.channel as OutreachChannel, scheduledAt: r.scheduled_at }));
+}
+
 export async function listPublishedSince(sinceIso: string, limit = 2000): Promise<OutreachQueueItem[]> {
   const supabase = getSupabaseServerClient();
   const { data, error } = await supabase
