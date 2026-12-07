@@ -2,7 +2,15 @@
  * Pure scheduling/throttling policy for the outreach Dispatcher. No I/O so the
  * rules (quiet hours, daily caps, retry backoff) are unit-testable in isolation.
  */
-import type { OutreachChannel, OutreachConfig, QuietHoursUtc } from "./types";
+import type { OutreachAgentId, OutreachChannel, OutreachConfig, QuietHoursUtc } from "./types";
+
+/** Minimum gap between runs per agent (spec §3.4); 0 = every worker tick. */
+export const AGENT_CADENCE_MS: Record<OutreachAgentId, number> = {
+  outreach_strategist: 15 * 60_000,
+  outreach_pulse: 24 * 60 * 60_000,
+  outreach_dispatcher: 0,
+  outreach_analyst: 24 * 60 * 60_000,
+};
 
 /** Base retry delay: attempt 1 -> 15m, attempt 2 -> 30m, attempt 3 -> 60m ... */
 export const BACKOFF_BASE_MS = 15 * 60 * 1000;

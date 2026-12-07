@@ -19,6 +19,7 @@ import {
   type OutreachActivityInput,
   type OutreachRuntime,
 } from "./config";
+import { AGENT_CADENCE_MS } from "./policy";
 import { failStuckPublishing } from "./queue-repository";
 import { runAnalyst } from "./agents/analyst";
 import { runDispatcher, type DispatchFailure } from "./agents/dispatcher";
@@ -26,15 +27,7 @@ import { runPulse } from "./agents/pulse";
 import { runStrategist } from "./agents/strategist";
 import { CHANNEL_LABELS, type OutreachAgentId, type OutreachConfig } from "./types";
 
-const MINUTE = 60_000;
-
-/** Minimum gap between runs per agent; 0 = every tick. */
-export const AGENT_CADENCE_MS: Record<OutreachAgentId, number> = {
-  outreach_strategist: 15 * MINUTE,
-  outreach_pulse: 24 * 60 * MINUTE,
-  outreach_dispatcher: 0,
-  outreach_analyst: 24 * 60 * MINUTE,
-};
+export { AGENT_CADENCE_MS };
 
 const AGENT_ORDER: readonly OutreachAgentId[] = [
   "outreach_strategist",

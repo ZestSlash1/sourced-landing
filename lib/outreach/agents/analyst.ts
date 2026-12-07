@@ -274,7 +274,7 @@ export interface AnalystResult {
   summary: string;
 }
 
-async function defaultListPageViews(sinceIso: string): Promise<PageViewRow[]> {
+export async function defaultListPageViews(sinceIso: string): Promise<PageViewRow[]> {
   const supabase = getSupabaseServerClient();
   const { data, error } = await supabase
     .from("events")
@@ -300,7 +300,7 @@ async function defaultListPageViews(sinceIso: string): Promise<PageViewRow[]> {
   }));
 }
 
-async function defaultListConversions(sinceIso: string): Promise<ConversionRow[]> {
+export async function defaultListConversions(sinceIso: string): Promise<ConversionRow[]> {
   const supabase = getSupabaseServerClient();
   const { data, error } = await supabase
     .from("events")
