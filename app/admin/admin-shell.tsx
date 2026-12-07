@@ -9,6 +9,7 @@ import {
   Bot,
   Inbox,
   Layers,
+  Megaphone,
   Menu,
   Moon,
   PanelLeftClose,
@@ -34,6 +35,7 @@ export type AdminNavHref =
   | "/admin/analytics"
   | "/admin/team"
   | "/admin/telegram"
+  | "/admin/outreach"
   | "/admin/oracle";
 
 interface NavItem {
@@ -57,6 +59,7 @@ const NAV_GROUPS: ReadonlyArray<{ group: string; items: ReadonlyArray<NavItem> }
       { href: "/admin/analytics", label: "Analytics", icon: BarChart3, liveDot: true },
       { href: "/admin/team", label: "Agent Crew", icon: Bot },
       { href: "/admin/telegram", label: "Telegram Studio", icon: Send },
+      { href: "/admin/outreach", label: "Outreach Team", icon: Megaphone },
     ],
   },
   {
@@ -71,6 +74,7 @@ const ROUTE_LABELS: Record<AdminNavHref, string> = {
   "/admin/analytics": "Analytics",
   "/admin/team": "Agent Crew",
   "/admin/telegram": "Telegram Studio",
+  "/admin/outreach": "Outreach Team",
   "/admin/oracle": "Oracle Host",
 };
 

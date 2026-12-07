@@ -10,6 +10,7 @@ import {
   Bot,
   Inbox,
   Layers,
+  Megaphone,
   PanelLeft,
   Search,
   Send,
@@ -132,6 +133,18 @@ export default function CommandPalette({
         run: () => {
           onClose();
           router.push("/admin/telegram");
+        },
+      },
+      {
+        id: "nav-outreach",
+        group: "Navigate",
+        label: "Outreach Team",
+        meta: "/admin/outreach",
+        keywords: "outreach social media queue x twitter linkedin bluesky devto email strategist pulse dispatcher analyst utm pause",
+        icon: Megaphone,
+        run: () => {
+          onClose();
+          router.push("/admin/outreach");
         },
       },
       {
