@@ -3,17 +3,20 @@ import type { IdeaDrop } from "@/types/idea-drop";
 import { publishToBluesky } from "./bluesky";
 import { publishToDevto } from "./devto";
 import { publishToPostiz } from "./postiz";
+import { publishToTelegramChannel } from "./telegram";
 import { PUBLISH_CHANNELS, type PublishChannel, type PublishContext, type PublishResult } from "./types";
 
 export { PUBLISH_CHANNELS, type PublishChannel, type PublishContext, type PublishResult } from "./types";
 export { publishToBluesky } from "./bluesky";
 export { publishToDevto } from "./devto";
 export { publishToPostiz } from "./postiz";
+export { buildTelegramChannelPayload, publishToTelegramChannel } from "./telegram";
 
 const CHANNEL_RUNNERS: Record<PublishChannel, (ctx: PublishContext) => Promise<PublishResult>> = {
   bluesky: publishToBluesky,
   devto: publishToDevto,
   postiz: publishToPostiz,
+  telegram: publishToTelegramChannel,
 };
 
 export interface PublishLaunchPackParams {

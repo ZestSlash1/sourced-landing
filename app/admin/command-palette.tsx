@@ -12,6 +12,7 @@ import {
   Layers,
   PanelLeft,
   Search,
+  Send,
   Server,
   Sun,
 } from "lucide";
@@ -119,6 +120,18 @@ export default function CommandPalette({
         run: () => {
           onClose();
           router.push("/admin/team");
+        },
+      },
+      {
+        id: "nav-telegram",
+        group: "Navigate",
+        label: "Telegram Studio",
+        meta: "/admin/telegram",
+        keywords: "telegram studio publish broadcast channel bot review preview",
+        icon: Send,
+        run: () => {
+          onClose();
+          router.push("/admin/telegram");
         },
       },
       {

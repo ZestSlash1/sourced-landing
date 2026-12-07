@@ -14,10 +14,23 @@ const mockSnapshot: TeamSnapshot = {
 vi.mock("./state-store", () => ({
   getTeamSnapshot: vi.fn(async () => mockSnapshot),
   getDistributionPacks: vi.fn(async () => mockSnapshot.recentPacks),
+  upsertDistributionPack: vi.fn(async (pack: unknown) => pack),
   updateAgentConfig: vi.fn(async (mutator: (prev: TeamSnapshot["config"]) => TeamSnapshot["config"]) => {
     mockSnapshot.config = mutator(mockSnapshot.config);
     return mockSnapshot.config;
   }),
+}));
+
+const publishAndRecordMock = vi.fn(async (_params: unknown) => ({
+  results: [{ channel: "telegram", status: "published", externalUrl: "https://t.me/getsourced/99" }],
+  newlyPublishedChannels: ["telegram"],
+  allPublishedChannels: ["telegram"],
+  externalUrls: { telegram: "https://t.me/getsourced/99" },
+}));
+
+vi.mock("./publishers/events", () => ({
+  readDistributionPublishedMap: vi.fn(async () => new Map()),
+  publishAndRecordChannels: (params: unknown) => publishAndRecordMock(params),
 }));
 
 vi.mock("./crew-runners", () => ({
@@ -134,5 +147,60 @@ describe("telegram-bot", () => {
       },
     });
     expect(upsertIdeaDrop).toHaveBeenCalledWith(expect.objectContaining({ id: "idea-1", status: "published" }));
+  });
+
+  it("handles dp:v dossier inspection, dp:pd publish+distribute, and vp:pub channel dispatch", async () => {
+    mockSnapshot.recentPacks = [
+      {
+        ideaId: "idea-1",
+        slug: "stripe-sync",
+        title: "Stripe Sync",
+        url: "https://www.getsourced.dev/feed/stripe-sync",
+        shortHook: "Hook",
+        blueskyPost: "Bsky",
+        xThread: ["1/3", "2/3", "3/3"],
+        newsletterBlurb: "NL",
+        generatedAt: "2026-12-05T00:00:00.000Z",
+      },
+    ];
+
+    await handleTelegramUpdate({
+      update_id: 7,
+      callback_query: {
+        id: "cb-3",
+        from: { id: 777777 },
+        message: { chat: { id: 777777 } },
+        data: "dp:v:idea-1",
+      },
+    });
+    const dossierCall = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.find((c) =>
+      String(c[0]).endsWith("/sendMessage"),
+    );
+    expect(dossierCall).toBeTruthy();
+    expect(String(dossierCall?.[1]?.body)).toContain("DROP DOSSIER");
+
+    await handleTelegramUpdate({
+      update_id: 8,
+      callback_query: {
+        id: "cb-4",
+        from: { id: 777777 },
+        message: { chat: { id: 777777 } },
+        data: "dp:pd:idea-1",
+      },
+    });
+    expect(publishAndRecordMock).toHaveBeenCalledTimes(1);
+
+    await handleTelegramUpdate({
+      update_id: 9,
+      callback_query: {
+        id: "cb-5",
+        from: { id: 777777 },
+        message: { chat: { id: 777777 } },
+        data: "vp:pub:telegram:idea-1",
+      },
+    });
+    expect(publishAndRecordMock).toHaveBeenCalledWith(
+      expect.objectContaining({ channels: ["telegram"], force: true }),
+    );
   });
 });
