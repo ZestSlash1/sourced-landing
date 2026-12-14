@@ -1,7 +1,7 @@
 {
-  "syncedAt": "2026-12-07T14:20:14.342Z",
+  "syncedAt": "2026-12-14T20:06:46.569Z",
   "source": "https://raw.githubusercontent.com/public-apis/public-apis/master/README.md",
-  "count": 2704,
+  "count": 2798,
   "entries": [
     {
       "name": "IPstack MCP",
@@ -164,6 +164,15 @@
       "auth": "apiKey",
       "https": false,
       "cors": "[npm](https://www.npmjs.com/package/@crawlbrulee/mcp) · [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.crawlbrulee/mcp) · [Glama](https://glama.ai/mcp/servers/crawlbrulee/crawlbrulee-mcp)"
+    },
+    {
+      "name": "CrowdWisdom Trading",
+      "url": "https://www.crowdwisdomtrading.com/x402",
+      "description": "Crowd sentiment score (-100 to +100) and pro trader count for stocks, ETFs, crypto, futures and FX",
+      "category": "MCP Servers",
+      "auth": "No",
+      "https": false,
+      "cors": "[Glama](https://glama.ai/mcp/connectors/com.crowdwisdomtrading.api/crowd-wisdom-trading)"
     },
     {
       "name": "Data and APIs",
@@ -355,6 +364,15 @@
       "cors": "[Glama](https://glama.ai/mcp/servers/Duffey234/injectscan) · [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=co.youraitools/injectscan)"
     },
     {
+      "name": "ipvolt Proxy Toolkit",
+      "url": "https://github.com/ipvolt/proxy-toolkit-mcp",
+      "description": "Search proxy guides, generate tested client configs and diagnose proxy errors, no account needed",
+      "category": "MCP Servers",
+      "auth": "No",
+      "https": false,
+      "cors": "[Glama](https://glama.ai/mcp/servers/ipvolt/proxy-toolkit-mcp) · [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.ipvolt/proxy-toolkit)"
+    },
+    {
       "name": "iQuota",
       "url": "https://iquota.io/developers",
       "description": "Live availability, rates and direct booking at independent hotels and holiday rentals",
@@ -389,6 +407,15 @@
       "auth": "OAuth",
       "https": false,
       "cors": "–"
+    },
+    {
+      "name": "KWeather",
+      "url": "https://api.kweather.co.kr/guides/weather-mcp",
+      "description": "Korean neighborhood weather, fine dust, warnings and world/model forecasts",
+      "category": "MCP Servers",
+      "auth": "apiKey",
+      "https": false,
+      "cors": "[Glama](https://glama.ai/mcp/connectors/kr.co.kweather.api/weather) · [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=kr.co.kweather.api)"
     },
     {
       "name": "Loupe",
@@ -481,6 +508,15 @@
       "cors": "[Anthropic](https://claude.ai/directory/openpath) · [Glama](https://glama.ai/mcp/connectors/sh.openpath/openpath) · [Smithery](https://smithery.ai/servers/openpath/openpath)"
     },
     {
+      "name": "OpenShorts",
+      "url": "https://openshorts.io/api",
+      "description": "Turn video links into captioned vertical clips with a free tier",
+      "category": "MCP Servers",
+      "auth": "apiKey",
+      "https": false,
+      "cors": "[Glama](https://glama.ai/mcp/connectors/io.openshorts/openshorts)"
+    },
+    {
       "name": "OpenSwissData",
       "url": "https://github.com/cammac-creator/openswissdata/tree/main/sdks/mcp-server",
       "description": "Swiss customs tariff (TARES), FINMA register and warnings, NOGA/NACE/ISIC code crosswalks",
@@ -571,6 +607,15 @@
       "cors": "–"
     },
     {
+      "name": "Sapling",
+      "url": "https://sapling.ai/docs/mcp/",
+      "description": "Grammar checking, AI-generated text detection, paraphrasing and other writing tools for agents",
+      "category": "MCP Servers",
+      "auth": "apiKey",
+      "https": false,
+      "cors": "[npm](https://www.npmjs.com/package/@saplingai/mcp-server)"
+    },
+    {
       "name": "Scalekit",
       "url": "https://github.com/scalekit-inc/scalekit-mcp-server",
       "description": "Manage auth for AI agents and MCP servers: environments, orgs, users, SSO connections and roles",
@@ -578,6 +623,15 @@
       "auth": "OAuth",
       "https": false,
       "cors": "[Glama](https://glama.ai/mcp/servers/scalekit-inc/scalekit-mcp-server)"
+    },
+    {
+      "name": "Scigantic",
+      "url": "https://scigantic.com/blog/scigantic-mcp-server",
+      "description": "Search 8,000+ public scientific datasets, read schema cards and loading code, query patent chemistry",
+      "category": "MCP Servers",
+      "auth": "No",
+      "https": false,
+      "cors": "[Glama](https://glama.ai/mcp/connectors/com.scigantic/mcp) · [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=com.scigantic/mcp)"
     },
     {
       "name": "Scrape.ly",
@@ -596,6 +650,15 @@
       "auth": "OAuth",
       "https": false,
       "cors": "[Cursor](https://cursor.directory/plugins/shapeless) · [Glama](https://glama.ai/mcp/connectors/com.shapelessai/shapeless)"
+    },
+    {
+      "name": "ShortSync",
+      "url": "https://www.shortsync.app/docs/mcp",
+      "description": "Draft, schedule and publish posts to TikTok, YouTube, Instagram and more, with analytics and replies",
+      "category": "MCP Servers",
+      "auth": "OAuth",
+      "https": false,
+      "cors": "[Anthropic](https://claude.ai/directory/shortsync) · [Glama](https://glama.ai/mcp/connectors/app.shortsync/shortsync) · [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=app.shortsync/shortsync)"
     },
     {
       "name": "Signal Lab",
@@ -769,6 +832,15 @@
       "cors": "[MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=de.vitality-fit/prices)"
     },
     {
+      "name": "VoltPlan",
+      "url": "https://voltplan.app/wiring-diagram-mcp",
+      "description": "12V/24V/48V wiring diagrams and wire, fuse, battery, solar, inverter sizing for campers and boats",
+      "category": "MCP Servers",
+      "auth": "No",
+      "https": false,
+      "cors": "[Glama](https://glama.ai/mcp/connectors/io.github.YUZU-Hub/wiring-diagram-mcp) · [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.YUZU-Hub/wiring-diagram-mcp) · [npm](https://www.npmjs.com/package/wiring-diagram-mcp)"
+    },
+    {
       "name": "Vuntum",
       "url": "https://github.com/RAAAAAGEEEEE/vuntum-mcp",
       "description": "Sourced, dated data on consumer robots and physical AI: specs, prices, evidence",
@@ -864,6 +936,15 @@
       "description": "Random facts of Dogs",
       "category": "Animals",
       "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "Dog Image",
+      "url": "https://dogimage.dev/docs",
+      "description": "AI-generated images of nearly 300 dog breeds in the same nine views, free previews without a key",
+      "category": "Animals",
+      "auth": "apiKey",
       "https": true,
       "cors": "Yes"
     },
@@ -1030,6 +1111,15 @@
       "cors": "Yes"
     },
     {
+      "name": "AniBG",
+      "url": "https://anibg.com/developers/",
+      "description": "Anime background images without characters, searchable by place and time of day",
+      "category": "Anime",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "AniDB",
       "url": "https://wiki.anidb.net/HTTP_API_Definition",
       "description": "Anime Database",
@@ -1159,6 +1249,15 @@
       "name": "NekosBest",
       "url": "https://docs.nekos.best",
       "description": "Neko Images & Anime roleplaying GIFs",
+      "category": "Anime",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "One Piece",
+      "url": "https://www.onepieceapi.com/documentation",
+      "description": "One Piece characters, devil fruits, bounties, ships, islands and crews, with an OpenAPI spec",
       "category": "Anime",
       "auth": "No",
       "https": true,
@@ -1501,6 +1600,15 @@
       "name": "Favicondl",
       "url": "https://favicondl.com/documentation.html",
       "description": "Get any website's favicon by URL (SVG/PNG/ICO), with JSON metadata and fallbacks",
+      "category": "Art & Design",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "favicons",
+      "url": "https://github.com/peleda-app/favicons/blob/main/docs/API.md",
+      "description": "Any website's icon as a sandboxed 128x128 SVG with light/dark theme colors, plus 17 icon packs",
       "category": "Art & Design",
       "auth": "No",
       "https": true,
@@ -1993,6 +2101,15 @@
       "cors": "No"
     },
     {
+      "name": "Al Montaka",
+      "url": "https://content.mofeed.org/Api/api-documentation",
+      "description": "Islamic research content, subject categories, metadata, and filters",
+      "category": "Books",
+      "auth": "No",
+      "https": true,
+      "cors": "Unknown"
+    },
+    {
       "name": "Amanah Sunnah",
       "url": "https://sunnah.amanahagent.cloud/developers",
       "description": "Semantic search across Quran, Hadith, Tafsir & 18K+ Rijal narrators",
@@ -2009,6 +2126,15 @@
       "auth": "No",
       "https": true,
       "cors": "Yes"
+    },
+    {
+      "name": "Bayan Al-Islam",
+      "url": "https://www.byenah.com/swagger/index.html",
+      "description": "Multilingual educational content and resources about Islam",
+      "category": "Books",
+      "auth": "No",
+      "https": true,
+      "cors": "Unknown"
     },
     {
       "name": "Bhagavad Gita",
@@ -2137,6 +2263,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "IslamHouse",
+      "url": "https://developers.islamhouse.com/",
+      "description": "Multilingual Islamic books, articles, fatwas, audio, and video",
+      "category": "Books",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "KDP Intelligence",
       "url": "https://kdp-intelligence-api.vercel.app/docs",
       "description": "KDP niche demand scores, competition analysis and revenue estimates",
@@ -2203,6 +2338,15 @@
       "name": "Quran-api",
       "url": "https://github.com/fawazahmed0/quran-api#readme",
       "description": "Free Quran API Service with 90+ different languages and 400+ translations",
+      "category": "Books",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "QuranEnc",
+      "url": "https://quranenc.com/en/home/api",
+      "description": "Multilingual Quran verse translations, explanations, and audio",
       "category": "Books",
       "auth": "No",
       "https": true,
@@ -2443,6 +2587,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "Govseer",
+      "url": "https://govseer.com/docs/api",
+      "description": "EU CLP hazard label elements from a safety data sheet PDF, in the 24 official EU languages",
+      "category": "Business",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "No"
+    },
+    {
       "name": "gstinapi",
       "url": "https://www.gstinapi.in/docs",
       "description": "Verify Indian GST numbers (GSTIN): legal name, status, address and return filing history; free tier",
@@ -2495,6 +2648,15 @@
       "auth": "apiKey",
       "https": true,
       "cors": "No"
+    },
+    {
+      "name": "Kontoros",
+      "url": "https://www.kontoros.lt/api",
+      "description": "Lithuanian company register: search by name or code, VAT codes, addresses, employees, financials",
+      "category": "Business",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "KontragentPro",
@@ -3001,6 +3163,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "Markets Open",
+      "url": "https://marketsopen.today/datasets",
+      "description": "Trading days, holidays and half days for 24 markets incl. China futures and Stock Connect",
+      "category": "Calendar",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Mother's Day Calendar",
       "url": "https://mothersdaycalendar.com/en/api/",
       "description": "Mother's Day dates, country rules, sources and confidence as static JSON and CSV",
@@ -3055,6 +3226,15 @@
       "cors": "Yes"
     },
     {
+      "name": "PublicHolidaysEU",
+      "url": "https://www.publicholidayseu.com/sources#api",
+      "description": "Public holidays for 27 European countries, 2025-2028, from primary government sources",
+      "category": "Calendar",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Russian Calendar",
       "url": "https://github.com/egno/work-calendar",
       "description": "Check if a date is a Russian holiday or not",
@@ -3098,6 +3278,15 @@
       "auth": "No",
       "https": true,
       "cors": "Unknown"
+    },
+    {
+      "name": "US Holiday Reference",
+      "url": "https://api.usefulgoodsco.com/",
+      "description": "US federal holidays, observances, and daylight saving dates as free JSON",
+      "category": "Calendar",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "Box",
@@ -3595,6 +3784,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "ChainK9",
+      "url": "https://api.chaink9.com",
+      "description": "Honeypot and hidden-tax checks for BSC, Ethereum, Base and Arc tokens; free verdict endpoint, no key",
+      "category": "Cryptocurrency",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "CoinAPI",
       "url": "https://docs.coinapi.io/",
       "description": "All Currency Exchanges integrate under a single api",
@@ -3800,6 +3998,15 @@
       "auth": "No",
       "https": true,
       "cors": "Unknown"
+    },
+    {
+      "name": "Crypto Cycle Index",
+      "url": "https://cryptocycleindex.com/data/",
+      "description": "Daily Bitcoin market-cycle index (0–100) with phase history and Hash Ribbons series, CSV/JSON",
+      "category": "Cryptocurrency",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "Crypto Vision",
@@ -4207,6 +4414,15 @@
       "cors": "No"
     },
     {
+      "name": "PerpGuard",
+      "url": "https://perpguard.com/partners#free-feed",
+      "description": "Hyperliquid open interest near its liquidation price, by asset, with sample coverage",
+      "category": "Cryptocurrency",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Poloniex",
       "url": "https://docs.poloniex.com",
       "description": "US based digital asset exchange",
@@ -4304,6 +4520,15 @@
       "auth": "No",
       "https": true,
       "cors": "Yes"
+    },
+    {
+      "name": "TronEnergyFrog",
+      "url": "https://api.tronenergyfrog.com/v1/docs",
+      "description": "TRON Energy rental prices with 7-day history and the TRX burn they replace",
+      "category": "Cryptocurrency",
+      "auth": "No",
+      "https": true,
+      "cors": "No"
     },
     {
       "name": "TronOrb",
@@ -5107,6 +5332,15 @@
       "cors": "Yes"
     },
     {
+      "name": "base64hub",
+      "url": "https://base64hub.com/docs/api/",
+      "description": "Encode, decode and validate Base64, standard and URL-safe, with no key and no sign-up",
+      "category": "Development",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Beeceptor",
       "url": "https://beeceptor.com/",
       "description": "Build a mock Rest API endpoint in seconds",
@@ -5303,6 +5537,15 @@
       "auth": "No",
       "https": true,
       "cors": "Unknown"
+    },
+    {
+      "name": "Common Crawl",
+      "url": "https://index.commoncrawl.org/",
+      "description": "Query petabytes of web crawl data by URL across monthly crawl indexes",
+      "category": "Development",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "Compute Comparison",
@@ -5764,6 +6007,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "Horizon Pulse",
+      "url": "https://horizonpulse.dev/docs",
+      "description": "Pay-per-call APIs for AI agents via x402, with no signup or API key",
+      "category": "Development",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "host-t.com",
       "url": "https://host-t.com",
       "description": "Basic DNS query via HTTP GET request",
@@ -6005,6 +6257,15 @@
       "auth": "No",
       "https": true,
       "cors": "Unknown"
+    },
+    {
+      "name": "JSON Diff",
+      "url": "https://jsondiff.tools/json-diff/#json-diff-api",
+      "description": "Compare two JSON documents semantically, ignoring key order and formatting",
+      "category": "Development",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "JSONbin.io",
@@ -6421,6 +6682,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "Project Noosphere",
+      "url": "https://projectnoosphere.org/api-docs",
+      "description": "Open CC0 commons of fixes for software problems, each with reports of whether it worked",
+      "category": "Development",
+      "auth": "No",
+      "https": true,
+      "cors": "No"
+    },
+    {
       "name": "Proxifly",
       "url": "https://proxifly.dev",
       "description": "Rotating proxy API that returns tested HTTP, SOCKS4 and SOCKS5 proxies, filterable by country",
@@ -6619,6 +6889,15 @@
       "cors": "No"
     },
     {
+      "name": "RemoteDraw",
+      "url": "https://remotedraw.com/docs/api",
+      "description": "Turn a phone into a drawing pad for another screen via QR; strokes stream into your app. Free tier",
+      "category": "Development",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "No"
+    },
+    {
       "name": "Rendlet",
       "url": "https://rendlet.com/docs.md",
       "description": "HTML or JSON templates (invoice, itinerary) to PDF; free tier 100 docs/month",
@@ -6781,6 +7060,15 @@
       "cors": "Yes"
     },
     {
+      "name": "SearchApi",
+      "url": "https://www.searchapi.io/docs/google",
+      "description": "Google, Bing, YouTube, Amazon and Google Maps search results as structured JSON",
+      "category": "Development",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "SegmentLite",
       "url": "https://segmentlite-api-dfru.fly.dev",
       "description": "Lightweight event routing and webhook fan-out API alternative to Segment",
@@ -6804,6 +7092,15 @@
       "description": "Color conversion, complementary, grayscale and contrasted text",
       "category": "Development",
       "auth": "No",
+      "https": true,
+      "cors": "No"
+    },
+    {
+      "name": "Serpent",
+      "url": "https://apiserpent.com/docs",
+      "description": "Google and Bing search results as JSON, plus News, Images and Maps; 10 free calls to start",
+      "category": "Development",
+      "auth": "apiKey",
       "https": true,
       "cors": "No"
     },
@@ -6932,6 +7229,15 @@
       "auth": "apiKey",
       "https": true,
       "cors": "Unknown"
+    },
+    {
+      "name": "Some Systems Operational",
+      "url": "https://somesystemsoperational.com/api",
+      "description": "Live status and open incidents for 250+ internet services, read from their official status pages",
+      "category": "Development",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "Sonar",
@@ -7357,6 +7663,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "Open Dictionary",
+      "url": "https://opendictionary.dev/docs/",
+      "description": "English definitions, IPA, audio, etymologies and translations from Wiktionary",
+      "category": "Dictionaries",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Oxford",
       "url": "https://developer.oxforddictionaries.com/",
       "description": "Dictionary Data",
@@ -7598,6 +7913,15 @@
       "auth": "apiKey",
       "https": true,
       "cors": "Yes"
+    },
+    {
+      "name": "DocMint",
+      "url": "https://docmint.app.mintapis.com/docs",
+      "description": "Fill Word, Excel and PowerPoint templates from JSON and get the Office file or a PDF back; free tier",
+      "category": "Documents & Productivity",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "No"
     },
     {
       "name": "DocSpring",
@@ -8149,6 +8473,15 @@
       "cors": "No"
     },
     {
+      "name": "BounceLayer",
+      "url": "https://bouncelayer.com/docs",
+      "description": "Verify emails with a plain-English reason: invalid, disposable, role-based, catch-all",
+      "category": "Email",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Cloudmersive Validate",
       "url": "https://cloudmersive.com/validate-api",
       "description": "Validate email addresses, phone numbers, VAT numbers and domain names",
@@ -8246,6 +8579,15 @@
       "auth": "No",
       "https": true,
       "cors": "Yes"
+    },
+    {
+      "name": "Fake Email",
+      "url": "https://fake-email.pro/api/docs",
+      "description": "Disposable inboxes for email tests: long-poll for a message, get its OTP code and confirm link",
+      "category": "Email",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "No"
     },
     {
       "name": "Guerrilla Mail",
@@ -8509,6 +8851,15 @@
       "cors": "No"
     },
     {
+      "name": "Transmitly",
+      "url": "https://transmitly.io/docs/api-reference",
+      "description": "Transactional email API and SMTP relay with inbound inboxes and delivery states",
+      "category": "Email",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Unknown"
+    },
+    {
       "name": "TrustLookup",
       "url": "https://trustlookup.io/docs",
       "description": "Verify email syntax, MX and live mailbox; detect disposable, role and catch-all addresses",
@@ -8629,6 +8980,15 @@
       "name": "Fun Fact",
       "url": "https://api.aakhilv.me",
       "description": "A simple HTTPS api that can randomly select and return a fact from the FFA database",
+      "category": "Entertainment",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "GiggleTime",
+      "url": "https://www.giggletime.app/en/widget",
+      "description": "Family-friendly joke of the day in 26 languages, with translated labels",
       "category": "Entertainment",
       "auth": "No",
       "https": true,
@@ -9117,6 +9477,15 @@
       "description": "UK and US resale ticket prices from StubHub",
       "category": "Events",
       "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "Sabaki Dance",
+      "url": "https://sabaki.dance/developers",
+      "description": "Salsa, bachata and kizomba parties, workshops and festivals in Europe and worldwide",
+      "category": "Events",
+      "auth": "apiKey",
       "https": true,
       "cors": "Yes"
     },
@@ -9832,6 +10201,15 @@
       "cors": "Yes"
     },
     {
+      "name": "Narwhal",
+      "url": "https://narwhalapi.com/docs",
+      "description": "Sourced figures across economics, markets, companies and calendars, over REST and MCP",
+      "category": "Finance",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Unknown"
+    },
+    {
       "name": "Nigeria PAYE",
       "url": "https://www.orionsoftlimited.com/developers",
       "description": "Nigerian income tax (PAYE) and take-home pay under the Nigeria Tax Act 2025",
@@ -9900,6 +10278,15 @@
       "description": "Approval layer for AI agent payments: per-agent budgets, rules, single-use credentials, sandbox",
       "category": "Finance",
       "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "PipAtlas",
+      "url": "https://pipatlas.com/api-docs",
+      "description": "Forex economic calendar JSON from the ForexFactory feed: time, currency, impact, forecast, previous",
+      "category": "Finance",
+      "auth": "No",
       "https": true,
       "cors": "Yes"
     },
@@ -10300,6 +10687,15 @@
       "cors": "Yes"
     },
     {
+      "name": "Zahab Today",
+      "url": "https://www.zahabtoday.com/api-docs",
+      "description": "Live gold price per gram (24k, 22k, 21k, 18k) in the six Gulf states, Egypt and Jordan",
+      "category": "Finance",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Zelothorn",
       "url": "https://zelothorn.com/developers",
       "description": "Plain-English explanations of US public companies with SEC filings and earnings data",
@@ -10489,6 +10885,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "Medhya Recipes",
+      "url": "https://nourish.getmedhya.com/developers",
+      "description": "Photographed recipes with nutrition, allergen and low-FODMAP filters, swaps and meal plans",
+      "category": "Food & Drink",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Noms",
       "url": "https://noms.sh/docs",
       "description": "Nutrition data for 3.7M foods and 298K brands across 230 countries, with barcodes and images",
@@ -10642,6 +11047,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "Vietnamese Food",
+      "url": "https://github.com/dangduycuong/vietnamese-food-api",
+      "description": "Free JSON API of traditional Vietnamese foods, drinks, ingredients, and recipes",
+      "category": "Food & Drink",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "What's on the menu?",
       "url": "http://nypl.github.io/menus-api/",
       "description": "NYPL human-transcribed historical menu collection",
@@ -10649,6 +11063,15 @@
       "auth": "apiKey",
       "https": false,
       "cors": "Unknown"
+    },
+    {
+      "name": "WhatMoved",
+      "url": "https://api.whatmoved.co.uk/docs",
+      "description": "Daily changes to UK food businesses and hygiene ratings: openings, takeovers, closures",
+      "category": "Food & Drink",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "No"
     },
     {
       "name": "WhiskyHunter",
@@ -11164,6 +11587,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "HytaleONE",
+      "url": "https://hytale.one/developers",
+      "description": "Hytale server search, live player counts and uptime history",
+      "category": "Games & Comics",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "IGDB.com",
       "url": "https://api-docs.igdb.com",
       "description": "Video Game Database",
@@ -11272,6 +11704,15 @@
       "cors": "Yes"
     },
     {
+      "name": "MC-Status",
+      "url": "https://www.mc-status.com/en/api-docs",
+      "description": "Live Minecraft Java & Bedrock server status, players, MOTD, latency and 30-day uptime",
+      "category": "Games & Comics",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Minecraft Server Status",
       "url": "https://api.mcsrvstat.us",
       "description": "API to get Information about a Minecraft Server",
@@ -11322,6 +11763,15 @@
       "description": "Recognize Pokémon, One Piece, Lorcana, Yu-Gi-Oh! and Magic cards from photos",
       "category": "Games & Comics",
       "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "NewMinecraftServers",
+      "url": "https://newminecraftservers.net/minecraft-api",
+      "description": "Minecraft server directory: search, address lookup, player-count history and service status",
+      "category": "Games & Comics",
+      "auth": "No",
       "https": true,
       "cors": "Yes"
     },
@@ -11545,6 +11995,15 @@
       "name": "SeedFinder",
       "url": "https://mineseedfinder.vercel.app/seedfinder",
       "description": "Minecraft Bedrock structures prediction",
+      "category": "Games & Comics",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "ServerRoam",
+      "url": "https://serverroam.com/developers/api",
+      "description": "Live player counts, votes and tags of Minecraft, FiveM and RedM servers",
       "category": "Games & Comics",
       "auth": "No",
       "https": true,
@@ -11783,6 +12242,15 @@
       "auth": "No",
       "https": true,
       "cors": "Unknown"
+    },
+    {
+      "name": "Zenless Zone Zero Codes",
+      "url": "https://zenlesscodes.com/about/#api",
+      "description": "Active and expired Zenless Zone Zero redemption codes with rewards and dates",
+      "category": "Games & Comics",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "17NAS",
@@ -12044,6 +12512,15 @@
       "auth": "apiKey",
       "https": true,
       "cors": "Yes"
+    },
+    {
+      "name": "Geocoding Info",
+      "url": "https://geocoding.info/geocoding-api.aspx",
+      "description": "Forward and reverse geocoding based on OpenStreetMap data",
+      "category": "Geocoding",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "No"
     },
     {
       "name": "Geodata.gov.gr",
@@ -12883,6 +13360,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "WhatIsMyIPer",
+      "url": "https://whatismyiper.com/api",
+      "description": "IP geolocation, ASN, Tor/VPN/iCloud Private Relay checks, each field with its source and date",
+      "category": "Geocoding",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Which District India",
       "url": "https://which-district-india.at01.io/api/",
       "description": "Indian PIN codes to post offices, district and state; towns and villages to districts",
@@ -13383,6 +13869,15 @@
       "description": "Look up, search and validate US CBP FIRMS facility codes for ports, warehouses and FTZs",
       "category": "Government",
       "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "FreeTender",
+      "url": "https://freetender.net/developers",
+      "description": "Open public tenders and grants from 200+ countries as JSON Feed, RSS and ICS",
+      "category": "Government",
+      "auth": "No",
       "https": true,
       "cors": "Yes"
     },
@@ -14071,6 +14566,15 @@
       "cors": "No"
     },
     {
+      "name": "Registry Pages",
+      "url": "https://registrypages.com/developers",
+      "description": "Companies in the official registers of France, the UK and Norway: lookup, name search, VAT check",
+      "category": "Government",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Regulations.gov",
       "url": "https://open.gsa.gov/api/regulationsgov/",
       "description": "US federal rulemaking comments and dockets",
@@ -14103,6 +14607,15 @@
       "description": "Right-to-disconnect employment law by EU country: binding status, statute, and sanctions",
       "category": "Government",
       "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "SAM Gov",
+      "url": "https://samgovapi.io/docs",
+      "description": "SAM.gov entities, contract opportunities, exclusions and USAspending awards as JSON, free tier",
+      "category": "Government",
+      "auth": "apiKey",
       "https": true,
       "cors": "Yes"
     },
@@ -14692,6 +15205,15 @@
       "cors": "Yes"
     },
     {
+      "name": "Reachout",
+      "url": "https://reachout.kurtrasmussen.com/api/v1/docs",
+      "description": "Recovery meetings of every fellowship (AA, NA, Al-Anon and more), worldwide, with a secular score",
+      "category": "Health",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "RxNorm",
       "url": "https://lhncbc.nlm.nih.gov/RxNav/APIs/RxNormAPIs.html",
       "description": "Normalized drug names, RxCUIs and NDC codes",
@@ -14740,6 +15262,15 @@
       "name": "Urgences Québec",
       "url": "https://sante.handled.tools/api",
       "description": "Hourly emergency room occupancy, stretcher counts and wait times for every hospital in Quebec, Canada",
+      "category": "Health",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "WIMSTA Formula Registry",
+      "url": "https://wimsta.com/registry/",
+      "description": "Source-verified body-composition and energy formulas (BMI, body fat, BMR) as JSON",
       "category": "Health",
       "auth": "No",
       "https": true,
@@ -15048,6 +15579,15 @@
       "description": "Open jobs from company career pages on Greenhouse, Lever, Ashby, Workday and more, as JSON or XML",
       "category": "Jobs",
       "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "SkillzDunya",
+      "url": "https://github.com/Skillzdunya/jobs-api",
+      "description": "Government and private jobs in Pakistan with BPS grade, age limit, qualification and last date",
+      "category": "Jobs",
+      "auth": "No",
       "https": true,
       "cors": "Yes"
     },
@@ -15646,6 +16186,15 @@
       "cors": "Yes"
     },
     {
+      "name": "ParalonCloud GPU Prices",
+      "url": "https://paraloncloud.com/resources/free-gpu-price-api",
+      "description": "Live GPU rental prices per machine and per GPU, on-demand or spot, in stock or not, every 30 s",
+      "category": "Machine Learning",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Perspective",
       "url": "https://perspectiveapi.com",
       "description": "NLP API to return probability that if text is toxic, obscene, insulting or threatening",
@@ -15790,6 +16339,15 @@
       "cors": "Yes"
     },
     {
+      "name": "TrustedRouter",
+      "url": "https://trustedrouter.com/docs",
+      "description": "OpenAI-compatible gateway to hundreds of LLMs from many vendors, with a free model and free tier",
+      "category": "Machine Learning",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Unplugg",
       "url": "https://unplu.gg/test_api.html",
       "description": "Forecasting API for timeseries data",
@@ -15797,6 +16355,15 @@
       "auth": "apiKey",
       "https": true,
       "cors": "Unknown"
+    },
+    {
+      "name": "Voicedex",
+      "url": "https://voicedex.dev/docs",
+      "description": "Speech-to-text and text-to-speech models from 120+ providers: prices, languages and shutdown dates",
+      "category": "Machine Learning",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "Voxell Forge",
@@ -16240,6 +16807,15 @@
       "cors": "Yes"
     },
     {
+      "name": "Daily Digest",
+      "url": "https://dailydigest.com/developers/",
+      "description": "News stories grouped across outlets, with outlet counts, owners, coverage speed and timelines",
+      "category": "News",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "daily.dev",
       "url": "https://docs.daily.dev/public-api/",
       "description": "Developer news feeds, posts, bookmarks, tags and search from daily.dev",
@@ -16306,6 +16882,15 @@
       "name": "MarketAux",
       "url": "https://www.marketaux.com/",
       "description": "Live stock market news with tagged tickers + sentiment and stats JSON API",
+      "category": "News",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "Monitor the Situation",
+      "url": "https://monitor-the-situation.com/developers",
+      "description": "Live world events geolocated from news, agencies and X posts, with severity and sources",
       "category": "News",
       "auth": "apiKey",
       "https": true,
@@ -16526,6 +17111,15 @@
       "auth": "No",
       "https": true,
       "cors": "Yes"
+    },
+    {
+      "name": "BatchData",
+      "url": "https://developer.batchdata.com",
+      "description": "Property, owner and skip-trace data for 169 million+ U.S. parcels; free sandbox API key",
+      "category": "Open Data",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Unknown"
     },
     {
       "name": "Big Data Explained",
@@ -17023,6 +17617,15 @@
       "cors": "Yes"
     },
     {
+      "name": "Palimpsest",
+      "url": "https://www.palimpsest.info",
+      "description": "Revision-safe China economic observations and censorship measurement datasets with keyless MCP",
+      "category": "Open Data",
+      "auth": "No",
+      "https": true,
+      "cors": "Unknown"
+    },
+    {
       "name": "Pan Africa Data",
       "url": "https://panafricadata.com",
       "description": "Macroeconomic and subnational income distribution data for all 54 African countries",
@@ -17089,6 +17692,15 @@
       "name": "PublicDataHub",
       "url": "https://publicdatahub.org/api",
       "description": "US public schools, hospitals and federal agency budgets as JSON/CSV, with provenance",
+      "category": "Open Data",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "RateDeed City Home Facts",
+      "url": "https://www.ratedeed.com/developers/city-data",
+      "description": "Housing age, heating, climate, trade wages, licensing and permit offices for 724 US cities",
       "category": "Open Data",
       "auth": "No",
       "https": true,
@@ -17734,6 +18346,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "Sagius Philosophy Quotes",
+      "url": "https://sagius.app/developers",
+      "description": "Philosophy quotes in 5 languages with quote of the day, misattributions filtered",
+      "category": "Personality",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Stoicism Quote",
       "url": "https://github.com/tlcheah2/stoic-quote-lambda-public-api",
       "description": "Quotes about Stoicism",
@@ -17867,6 +18488,15 @@
       "auth": "apiKey",
       "https": true,
       "cors": "No"
+    },
+    {
+      "name": "prefixkit Phone Lookup",
+      "url": "https://prefixkit.com/api-docs/",
+      "description": "Country, number type, operator and region for any phone number from world numbering plans",
+      "category": "Phone",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "ProWebLook",
@@ -18175,6 +18805,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "Profile Photo Specs",
+      "url": "https://narkis.ai/developers",
+      "description": "Profile picture sizes, file limits and formats for 28 platforms and passports, with sources",
+      "category": "Photography",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Readme typing SVG",
       "url": "https://github.com/DenverCoder1/readme-typing-svg",
       "description": "Customizable typing and deleting text SVG",
@@ -18182,6 +18821,15 @@
       "auth": "No",
       "https": true,
       "cors": "Unknown"
+    },
+    {
+      "name": "remove.ac",
+      "url": "https://remove.ac/api-info",
+      "description": "Remove image backgrounds up to 50 MP with a remove.bg-compatible REST API",
+      "category": "Photography",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "Remove.bg",
@@ -18254,6 +18902,15 @@
       "auth": "OAuth",
       "https": true,
       "cors": "Unknown"
+    },
+    {
+      "name": "Upscale Media",
+      "url": "https://www.upscale-media.ai/api-docs",
+      "description": "Upscale photos and images up to 4x, rebuilding detail instead of stretching pixels",
+      "category": "Photography",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "No"
     },
     {
       "name": "Wallhaven",
@@ -19129,6 +19786,15 @@
       "cors": "No"
     },
     {
+      "name": "Fencer Intel",
+      "url": "https://intel.fencer.dev/docs",
+      "description": "Free merged CVE, GHSA and OSV feed, with RSS, JSON, and a lockfile or SBOM check",
+      "category": "Security",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "FilterLists",
       "url": "https://filterlists.com",
       "description": "Lists of filters for adblockers and firewalls",
@@ -19588,6 +20254,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "Who Got Hacked",
+      "url": "https://whogothacked.com/developers",
+      "description": "Breach records from US regulator filings and Have I Been Pwned, by organization or domain",
+      "category": "Security",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "ARC",
       "url": "https://www.arcreport.ai/developers",
       "description": "Open data on whether AI shopping agents can reach checkout at specific online stores",
@@ -19719,6 +20394,15 @@
       "description": "Product listing management, Order Fulfilment in the Flipkart Marketplace",
       "category": "Shopping",
       "auth": "OAuth",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "Glowjakt",
+      "url": "https://glowjakt.se/openapi.json",
+      "description": "Beauty product prices from stores in Sweden, Norway, Denmark, Finland and Germany, matched by EAN",
+      "category": "Shopping",
+      "auth": "No",
       "https": true,
       "cors": "Yes"
     },
@@ -20380,6 +21064,15 @@
       "cors": "No"
     },
     {
+      "name": "ShortSync",
+      "url": "https://www.shortsync.app/docs/api",
+      "description": "Publish and schedule videos, images and posts to TikTok, YouTube, Instagram, Snapchat and more",
+      "category": "Social",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Unknown"
+    },
+    {
       "name": "Slack",
       "url": "https://api.slack.com/",
       "description": "Team Instant Messaging",
@@ -20623,6 +21316,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "AsianScore",
+      "url": "https://github.com/AIYIXIU/asianscore-xg-ledger-dataset",
+      "description": "Pre-match football and NBA win probabilities locked with SHA-256 hashes and Brier scores",
+      "category": "Sports & Fitness",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "AU Odds",
       "url": "https://lucasfox.dev/odds/docs/",
       "description": "Timestamped odds from 11 Australian bookmakers, with line history and devigged consensus",
@@ -20644,6 +21346,15 @@
       "name": "balldontlie",
       "url": "https://www.balldontlie.io",
       "description": "Balldontlie provides access to stats data from the NBA",
+      "category": "Sports & Fitness",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "Basketlog",
+      "url": "https://basketlog-app.com/en/app/donnees",
+      "description": "Pre-game NBA win probabilities and projected scores for every game, plus season CSV history",
       "category": "Sports & Fitness",
       "auth": "No",
       "https": true,
@@ -21271,6 +21982,15 @@
       "cors": "Yes"
     },
     {
+      "name": "Totality Exercise",
+      "url": "https://totality360.com.au/api.html",
+      "description": "Gym exercises with setup steps, coaching cues, muscles, equipment and animated videos",
+      "category": "Sports & Fitness",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Touchline Wire",
       "url": "https://touchlinewire.com/docs",
       "description": "Premier League predicted starting lineups, tactics, injuries, and standings",
@@ -21341,6 +22061,15 @@
       "auth": "No",
       "https": true,
       "cors": "Unknown"
+    },
+    {
+      "name": "DevSeed",
+      "url": "https://www.devseedapi.com/",
+      "description": "Mock users, e-commerce and SaaS data with relations, simulated writes and error simulation",
+      "category": "Test Data",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "Dicebear Avatars",
@@ -21415,6 +22144,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "Hello World",
+      "url": "https://vorodev.com/api/helloworld",
+      "description": "Multi-language \"Hello World\" greetings in JSON with typographic variants",
+      "category": "Test Data",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "ItsThisForThat",
       "url": "https://itsthisforthat.com/api.php",
       "description": "Generate Random startup ideas",
@@ -21485,6 +22223,15 @@
       "auth": "apiKey",
       "https": true,
       "cors": "Unknown"
+    },
+    {
+      "name": "Narkis Avatars",
+      "url": "https://narkis.ai/developers/avatars",
+      "description": "Seedable placeholder avatars: realistic AI faces of people who don't exist, any size",
+      "category": "Test Data",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "NovaFortix Dev",
@@ -21793,6 +22540,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "Sapling",
+      "url": "https://sapling.ai/docs/",
+      "description": "Grammar and spell checking, AI-generated text detection, paraphrasing and other writing APIs",
+      "category": "Text Analysis",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Semantria",
       "url": "https://semantria.readme.io/docs",
       "description": "Text Analytics with sentiment analysis, categorization & named entity extraction",
@@ -21917,6 +22673,15 @@
       "auth": "apiKey",
       "https": false,
       "cors": "Unknown"
+    },
+    {
+      "name": "ShipmentTracking",
+      "url": "https://shipmenttrackingapi.com/docs",
+      "description": "Free USPS, UPS, FedEx and DHL package tracking, normalized to nine statuses",
+      "category": "Tracking",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "UPS",
@@ -22459,6 +23224,15 @@
       "cors": "No"
     },
     {
+      "name": "SSCC Pro Vision",
+      "url": "https://pormenores.net/sscc/sscc-api-guide.html",
+      "description": "GS1 SSCC-18 validation, check digit calculation, and multi-format EDIFACT/IDoc extraction",
+      "category": "Transportation",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Stadiq",
       "url": "https://stadiq.app/developers",
       "description": "Road works, transit disruptions and air quality for Antwerp and Flanders",
@@ -22837,6 +23611,15 @@
       "cors": "Yes"
     },
     {
+      "name": "Transportli",
+      "url": "https://transportli.com/auto-transport/car-shipping-api/",
+      "description": "Car shipping price ranges and carrier bids (price ranges need no key)",
+      "category": "Transportation",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Travel Risk Aviation",
       "url": "https://api.travelriskapi.com/ext/reference/",
       "description": "Flight status, airports, airlines, airline safety and in-flight Wi-Fi data",
@@ -23089,6 +23872,15 @@
       "cors": "Yes"
     },
     {
+      "name": "siz.la",
+      "url": "https://siz.la/docs",
+      "description": "URL shortener with QR codes, link-in-bio pages and click stats",
+      "category": "URL Shorteners",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "TinyURL",
       "url": "https://tinyurl.com/app/dev",
       "description": "Shorten long URLs",
@@ -23134,6 +23926,15 @@
       "cors": "Yes"
     },
     {
+      "name": "Brazilian License Plate Reader",
+      "url": "https://placas.caldeiralab.dev.br/docs",
+      "description": "Read Brazilian license plates, old and Mercosul, from a car photo, with the likeliest readings",
+      "category": "Vehicle",
+      "auth": "No",
+      "https": true,
+      "cors": "No"
+    },
+    {
       "name": "Brazilian Vehicles and Prices",
       "url": "https://deividfortuna.github.io/fipe/",
       "description": "Vehicles information from Fundação Instituto de Pesquisas Econômicas - Fipe",
@@ -23177,6 +23978,15 @@
       "auth": "No",
       "https": true,
       "cors": "Unknown"
+    },
+    {
+      "name": "GetFreeCarCheck",
+      "url": "https://getfreecarcheck.co.uk/developers/docs",
+      "description": "UK car reliability, MOT faults, mileage norms, recalls and CO2 by model from DVSA MOT tests",
+      "category": "Vehicle",
+      "auth": "No",
+      "https": true,
+      "cors": "Yes"
     },
     {
       "name": "Helipaddy sites",
@@ -23256,6 +24066,15 @@
       "description": "86,000+ global vehicle specifications and EV metrics",
       "category": "Vehicle",
       "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "RevvedUpCars",
+      "url": "https://revvedupcars.com/developers",
+      "description": "Monthly cost to own 440+ new US cars: loan, insurance, maintenance and fuel, ranked",
+      "category": "Vehicle",
+      "auth": "No",
       "https": true,
       "cors": "Yes"
     },
@@ -23836,6 +24655,15 @@
       "cors": "Yes"
     },
     {
+      "name": "Vertov",
+      "url": "https://vertov.app/docs/api",
+      "description": "List and upload workspace videos, get share links, and subscribe to video events",
+      "category": "Video",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
       "name": "Video to Markdown",
       "url": "https://video-to-markdown.com/api",
       "description": "Turn a YouTube URL into a markdown thumbnail image link",
@@ -24052,6 +24880,15 @@
       "cors": "Unknown"
     },
     {
+      "name": "KWeather",
+      "url": "https://api.kweather.co.kr/docs/kw-current",
+      "description": "Korean neighborhood-level weather, forecasts, fine dust and warnings",
+      "category": "Weather",
+      "auth": "apiKey",
+      "https": true,
+      "cors": "No"
+    },
+    {
       "name": "Meltema",
       "url": "https://meltema.com/docs",
       "description": "Multi-model weather: GFS, ECMWF AIFS/IFS and a 31-member GEFS ensemble, keyless point forecasts",
@@ -24102,6 +24939,15 @@
       "description": "Global solar and weather data for energy and agriculture",
       "category": "Weather",
       "auth": "No",
+      "https": true,
+      "cors": "Yes"
+    },
+    {
+      "name": "Nimbo Weather",
+      "url": "https://nimboweather.com/api",
+      "description": "Minute-by-minute rain nowcast for Europe, next 3 hours at 2 km",
+      "category": "Weather",
+      "auth": "apiKey",
       "https": true,
       "cors": "Yes"
     },
