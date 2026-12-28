@@ -62,16 +62,28 @@ function buildDevtoMarkdown(idea: IdeaDrop): string {
   return lines.join("\n");
 }
 
-/**
- * Direct Dev.to article publisher with canonical_url pointing to getsourced.dev.
- */
-export async function publishToDevto({ idea }: PublishContext): Promise<PublishResult> {
+export interface DevtoArticleInput {
+  title: string;
+  markdownBody: string;
+  /** Dev.to allows at most 4 tags. */
+  tags: string[];
+  canonicalUrl: string;
+}
+
+export interface DevtoArticleResult {
+  status: "published" | "skipped" | "failed";
+  externalPostId?: string;
+  externalUrl?: string;
+  reason?: string;
+  retryable?: boolean;
+}
+
+/** Posts one article to Dev.to with a canonical URL back to getsourced.dev. */
+export async function postDevtoArticle(input: DevtoArticleInput): Promise<DevtoArticleResult> {
   const apiKey = (process.env.DEVTO_API_KEY || "").trim();
   if (!apiKey) {
-    return { channel: "devto", status: "skipped", reason: "missing_credentials" };
+    return { status: "skipped", reason: "missing_credentials" };
   }
-
-  const canonicalUrl = `https://www.getsourced.dev/feed/${idea.slug}`;
 
   try {
     const res = await fetch(DEVTO_ARTICLES_URL, {
@@ -82,11 +94,11 @@ export async function publishToDevto({ idea }: PublishContext): Promise<PublishR
       },
       body: JSON.stringify({
         article: {
-          title: idea.title,
+          title: input.title,
           published: true,
-          body_markdown: buildDevtoMarkdown(idea),
-          tags: [...DEVTO_TAGS],
-          canonical_url: canonicalUrl,
+          body_markdown: input.markdownBody,
+          tags: input.tags.slice(0, 4),
+          canonical_url: input.canonicalUrl,
         },
       }),
       signal: AbortSignal.timeout(15_000),
@@ -94,23 +106,41 @@ export async function publishToDevto({ idea }: PublishContext): Promise<PublishR
 
     if (!res.ok) {
       return {
-        channel: "devto",
         status: "failed",
         reason: `HTTP ${res.status}`,
+        retryable: res.status === 408 || res.status === 429 || res.status >= 500,
       };
     }
 
-    const data = (await res.json()) as { url?: string };
+    const data = (await res.json()) as { url?: string; id?: number | string };
     return {
-      channel: "devto",
       status: "published",
+      ...(data.id !== undefined ? { externalPostId: String(data.id) } : {}),
       ...(data.url ? { externalUrl: data.url } : {}),
     };
   } catch (err) {
     return {
-      channel: "devto",
       status: "failed",
       reason: err instanceof Error ? err.message : String(err),
+      retryable: true,
     };
   }
+}
+
+/**
+ * Direct Dev.to article publisher with canonical_url pointing to getsourced.dev.
+ */
+export async function publishToDevto({ idea }: PublishContext): Promise<PublishResult> {
+  const out = await postDevtoArticle({
+    title: idea.title,
+    markdownBody: buildDevtoMarkdown(idea),
+    tags: [...DEVTO_TAGS],
+    canonicalUrl: `https://www.getsourced.dev/feed/${idea.slug}`,
+  });
+  return {
+    channel: "devto",
+    status: out.status,
+    ...(out.reason ? { reason: out.reason } : {}),
+    ...(out.externalUrl ? { externalUrl: out.externalUrl } : {}),
+  };
 }

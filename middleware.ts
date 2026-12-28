@@ -110,6 +110,10 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     const longitude = parseFloat(request.headers.get("x-vercel-ip-longitude") ?? "");
     const city = request.headers.get("x-vercel-ip-city");
 
+    // utm_content carries the outreach hook style (lib/outreach/utm.ts). It has
+    // no events column, so it rides in `metadata` for the Analyst to read back.
+    const utmContent = searchParams.get("utm_content");
+
     const payload = {
       eventType: "page_view",
       sessionId,
@@ -118,6 +122,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
       utmSource: searchParams.get("utm_source"),
       utmMedium: searchParams.get("utm_medium"),
       utmCampaign: searchParams.get("utm_campaign"),
+      ...(utmContent && /^[a-z0-9_-]{1,40}$/i.test(utmContent) ? { metadata: { utm_content: utmContent } } : {}),
       country: request.headers.get("x-vercel-ip-country"),
       city: city ? decodeURIComponent(city) : null,
       latitude: Number.isFinite(latitude) ? latitude : null,

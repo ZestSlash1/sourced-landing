@@ -1,3 +1,4 @@
+import { b, code, escapeHtml, htmlToPlainText, i, truncateTelegramHtml } from "./telegram-html";
 import {
   AGENT_ROSTER,
   type ActivityLogEntry,
@@ -5,6 +6,8 @@ import {
   type DistributionPack,
   type TeamSnapshot,
 } from "./types";
+
+export { escapeHtml, escapeHtmlAttr } from "./telegram-html";
 
 export const TELEGRAM_MAX_TEXT_LEN = 4000;
 
@@ -49,22 +52,6 @@ export function getTelegramCredentials(): TelegramCredentials | null {
   return { token, chatId };
 }
 
-/** Escapes Telegram legacy Markdown v1 control characters inside dynamic prose. */
-export function escMd(value: unknown): string {
-  const text = String(value ?? "");
-  return text
-    .replace(/\\/g, "\\\\")
-    .replace(/_/g, "\\_")
-    .replace(/\*/g, "\\*")
-    .replace(/`/g, "\\`")
-    .replace(/\[/g, "\\[");
-}
-
-/** Sanitizes backticks for safe interpolation inside Telegram inline code spans. */
-export function codeSafe(value: unknown): string {
-  return String(value ?? "").replace(/`/g, "'");
-}
-
 function formatAge(iso: string | null, nowMs: number): string {
   if (!iso) return "Never";
   const parsed = Date.parse(iso);
@@ -104,6 +91,12 @@ function formatIstAndUtc(nowMs: number): { ist: string; utc: string } {
   return { ist, utc };
 }
 
+/**
+ * Sends an HTML-formatted message (`parse_mode: "HTML"`). Callers build `text`
+ * with the helpers in ./telegram-html (or `escapeHtml` for dynamic prose), which
+ * makes UTM query strings, underscores and asterisks safe. Plain text is only
+ * used as a last resort if Telegram still rejects the HTML for some reason.
+ */
 export async function sendTelegramMessage(
   text: string,
   options?: { replyMarkup?: InlineKeyboard; disableNotification?: boolean; chatId?: number },
@@ -112,12 +105,11 @@ export async function sendTelegramMessage(
   if (!creds) return false;
 
   const targetChatId = options?.chatId ?? creds.chatId;
-  const clamped = text.length > TELEGRAM_MAX_TEXT_LEN ? `${text.slice(0, TELEGRAM_MAX_TEXT_LEN - 3)}...` : text;
+  const clamped = truncateTelegramHtml(text, TELEGRAM_MAX_TEXT_LEN);
   const endpoint = `https://api.telegram.org/bot${creds.token}/sendMessage`;
 
   const payloadBase: Record<string, unknown> = {
     chat_id: targetChatId,
-    text: clamped,
     disable_notification: Boolean(options?.disableNotification),
     disable_web_page_preview: true,
     ...(options?.replyMarkup ? { reply_markup: options.replyMarkup } : {}),
@@ -127,16 +119,17 @@ export async function sendTelegramMessage(
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...payloadBase, parse_mode: "Markdown" }),
+      body: JSON.stringify({ ...payloadBase, text: clamped, parse_mode: "HTML" }),
       signal: AbortSignal.timeout(15_000),
     });
     if (res.ok) return true;
 
-    // Retry once without Markdown parse_mode so formatting edge cases never drop an alert.
+    // Retry once as plain text (tags stripped, entities unescaped) so an unexpected
+    // parse failure never drops an alert.
     const retry = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payloadBase),
+      body: JSON.stringify({ ...payloadBase, text: htmlToPlainText(clamped) }),
       signal: AbortSignal.timeout(15_000),
     });
     return retry.ok;
@@ -154,15 +147,15 @@ export function formatTeamRosterMessage(
   const autoLabel = config.autopilotEnabled ? "🟢 ACTIVE" : "⏸️ PAUSED";
   const alertLabel = config.quietAlerts ? "🔕 Quiet" : "🔔 Live";
   const workerLabel = workerOnline
-    ? `🟢 ONLINE (\`${codeSafe(runtime.workerHost ?? "falcon")}\`)`
+    ? `🟢 ONLINE (${code(runtime.workerHost ?? "falcon")})`
     : "🔴 OFFLINE";
   const ollamaLabel = runtime.ollamaOk === null ? "UNKNOWN" : runtime.ollamaOk ? "UP" : "DOWN";
   const omniLabel = runtime.omnirouteOk === null ? "UNKNOWN" : runtime.omnirouteOk ? "UP" : "FALLBACK";
 
   const lines: string[] = [
-    "👥 *Sourced Autonomous Crew*",
-    `🤖 *Autopilot:* ${autoLabel}  •  Pulse \`${config.pulseIntervalHours}h\`  •  Alerts ${alertLabel}`,
-    `🖥️ *Falcon Worker:* ${workerLabel}  •  Ollama \`${ollamaLabel}\`  •  OmniRoute \`${omniLabel}\``,
+    `👥 ${b("Sourced Autonomous Crew")}`,
+    `🤖 ${b("Autopilot:")} ${autoLabel}  •  Pulse ${code(`${config.pulseIntervalHours}h`)}  •  Alerts ${alertLabel}`,
+    `🖥️ ${b("Falcon Worker:")} ${workerLabel}  •  Ollama ${code(ollamaLabel)}  •  OmniRoute ${code(omniLabel)}`,
     "",
   ];
 
@@ -187,13 +180,13 @@ export function formatTeamRosterMessage(
     const lastStr = formatAge(rt.lastRunAt, nowMs);
     const nextStr = cfg.enabled ? formatCountdown(rt.lastRunAt, cfg.intervalSec, nowMs) : "Paused";
 
-    lines.push(`${em} *${escMd(meta.name)}* — _${stateLabel}_`);
-    lines.push(`   ⏱️ Last: ${lastStr}  •  Next: ${nextStr}`);
+    lines.push(`${em} ${b(meta.name)} — ${i(stateLabel)}`);
+    lines.push(`   ⏱️ Last: ${escapeHtml(lastStr)}  •  Next: ${escapeHtml(nextStr)}`);
     if (rt.lastSummary) {
-      lines.push(`   📝 ${escMd(rt.lastSummary.slice(0, 110))}`);
+      lines.push(`   📝 ${escapeHtml(rt.lastSummary.slice(0, 110))}`);
     }
     if (rt.lastError) {
-      lines.push(`   ⚠️ \`${codeSafe(rt.lastError.slice(0, 110))}\``);
+      lines.push(`   ⚠️ ${code(rt.lastError.slice(0, 110))}`);
     }
 
     const short = agentLabel(meta.id);
@@ -227,21 +220,21 @@ export function formatPulseMessage(params: {
   const { runtime, recentPacks, workerOnline } = snap;
 
   const lines: string[] = [
-    "📊 *Sourced — Autonomous Studio Pulse*",
-    `🕒 \`${ist}\` (\`${utc}\`)`,
+    `📊 ${b("Sourced — Autonomous Studio Pulse")}`,
+    `🕒 ${code(ist)} (${code(utc)})`,
     "",
-    "📈 *Marketplace & Drops:*",
-    `• Published Live: *${counts.published}* drops  |  Pending Review: *${counts.pendingReview}*  |  Backlog: *${counts.drafts}*`,
-    `• Launch Vault: *${recentPacks.length}* ready distribution packs`,
+    `📈 ${b("Marketplace & Drops:")}`,
+    `• Published Live: ${b(counts.published)} drops  |  Pending Review: ${b(counts.pendingReview)}  |  Backlog: ${b(counts.drafts)}`,
+    `• Launch Vault: ${b(recentPacks.length)} ready distribution packs`,
     "",
-    "🔬 *Signal & Clustering Funnel:*",
-    `• Arbiter Approved Queue: *${runtime.approvedClusters.length}* clusters ready for Architect`,
+    `🔬 ${b("Signal & Clustering Funnel:")}`,
+    `• Arbiter Approved Queue: ${b(runtime.approvedClusters.length)} clusters ready for Architect`,
   ];
 
   const topRoi = runtime.sourceRoi.slice(0, 3);
   if (topRoi.length > 0) {
     const roiText = topRoi.map((r) => `${r.source} (${r.complaintYieldPct}%)`).join(" · ");
-    lines.push(`• *Top Signal Yield:* ${escMd(roiText)}`);
+    lines.push(`• ${b("Top Signal Yield:")} ${escapeHtml(roiText)}`);
   }
 
   const ollama = runtime.ollamaOk ? "UP" : runtime.ollamaOk === false ? "DOWN" : "UNKNOWN";
@@ -256,9 +249,9 @@ export function formatPulseMessage(params: {
 
   lines.push(
     "",
-    "🤖 *Crew & Compute Health:*",
-    `• Falcon: *${workerOnline ? "ONLINE" : "OFFLINE"}*  |  Ollama: \`${ollama}\`  |  OmniRoute: \`${omni}\`  |  Rust Engine: \`ACTIVE\``,
-    `• *Crew:* ${crewParts.join(" · ")}`,
+    `🤖 ${b("Crew & Compute Health:")}`,
+    `• Falcon: ${b(workerOnline ? "ONLINE" : "OFFLINE")}  |  Ollama: ${code(ollama)}  |  OmniRoute: ${code(omni)}  |  Rust Engine: ${code("ACTIVE")}`,
+    `• ${b("Crew:")} ${crewParts.join(" · ")}`,
   );
 
   return lines.join("\n");
@@ -267,7 +260,7 @@ export function formatPulseMessage(params: {
 export function formatActivityLogMessage(entries: ActivityLogEntry[], limit = 15): string {
   const slice = entries.slice(0, limit);
   if (slice.length === 0) {
-    return "📜 *Sourced Activity Log*\n_No activity recorded yet._";
+    return `📜 ${b("Sourced Activity Log")}\n${i("No activity recorded yet.")}`;
   }
 
   const levelIcons: Record<ActivityLogEntry["level"], string> = {
@@ -276,12 +269,12 @@ export function formatActivityLogMessage(entries: ActivityLogEntry[], limit = 15
     error: "❌",
   };
 
-  const lines = [`📜 *Sourced Activity Log (Last ${slice.length})*`, ""];
+  const lines = [`📜 ${b(`Sourced Activity Log (Last ${slice.length})`)}`, ""];
   for (const entry of slice) {
     const timeStr = entry.ts.length >= 16 && entry.ts.includes("T") ? entry.ts.slice(11, 16) : entry.ts;
     const icon = levelIcons[entry.level] ?? "•";
     const label = agentLabel(entry.agentId);
-    lines.push(`\`${codeSafe(timeStr)}\` ${icon} *${escMd(label)}*: ${escMd(entry.summary)}`);
+    lines.push(`${code(timeStr)} ${icon} ${b(label)}: ${escapeHtml(entry.summary)}`);
   }
 
   return lines.join("\n");
@@ -292,15 +285,15 @@ export async function reportAgentStageUpdate(
   summary: string,
   quietAlerts: boolean,
 ): Promise<boolean> {
-  const msg = `🔔 *Team Update — ${escMd(agentLabel(agentId))}*\n${escMd(summary)}`;
+  const msg = `🔔 ${b(`Team Update — ${agentLabel(agentId)}`)}\n${escapeHtml(summary)}`;
   return sendTelegramMessage(msg, { disableNotification: quietAlerts });
 }
 
 export async function reportAgentFailure(agentId: AgentId, errorText: string): Promise<boolean> {
   const label = agentLabel(agentId);
   const msg =
-    `🚨 *Team Alert: ${escMd(label)} Failed*\n` +
-    `⚠️ *Error:* \`${codeSafe(errorText.slice(0, 500))}\`\n\n` +
+    `🚨 ${b(`Team Alert: ${label} Failed`)}\n` +
+    `⚠️ ${b("Error:")} ${code(errorText.slice(0, 500))}\n\n` +
     `Use controls below to trigger or pause the agent:`;
 
   return sendTelegramMessage(msg, {
@@ -331,10 +324,10 @@ export async function reportNewDraftReady(
   quietAlerts: boolean,
 ): Promise<boolean> {
   const msg =
-    `🎯 *New Micro-SaaS Drop Drafted*\n` +
-    `📌 *Title:* ${escMd(idea.title)}\n` +
-    `🏷️ *Category:* \`${codeSafe(idea.category)}\`  •  🎯 Score \`${idea.demandScore}/100\`  •  📊 \`${idea.evidenceCount}\` signals (\`${idea.platformCount}\` platforms)\n` +
-    `💡 _${escMd(idea.problemSummary.slice(0, 260))}_`;
+    `🎯 ${b("New Micro-SaaS Drop Drafted")}\n` +
+    `📌 ${b("Title:")} ${escapeHtml(idea.title)}\n` +
+    `🏷️ ${b("Category:")} ${code(idea.category)}  •  🎯 Score ${code(`${idea.demandScore}/100`)}  •  📊 ${code(idea.evidenceCount)} signals (${code(idea.platformCount)} platforms)\n` +
+    `💡 ${i(idea.problemSummary.slice(0, 260))}`;
 
   return sendTelegramMessage(msg, {
     disableNotification: quietAlerts,
@@ -366,17 +359,19 @@ export async function reportNewLaunchPack(
 ): Promise<boolean> {
   const autoLine =
     publishSummary?.publishedChannels && publishSummary.publishedChannels.length > 0
-      ? `\n✅ *Auto-posted:* \`${codeSafe(publishSummary.publishedChannels.join(", "))}\``
+      ? `\n✅ ${b("Auto-posted:")} ${code(publishSummary.publishedChannels.join(", "))}`
       : "";
   const manualLine =
     publishSummary?.pendingManualChannels && publishSummary.pendingManualChannels.length > 0
-      ? `\n📋 *Manual copy/approval:* \`${codeSafe(publishSummary.pendingManualChannels.join(", "))}\``
+      ? `\n📋 ${b("Manual copy/approval:")} ${code(publishSummary.pendingManualChannels.join(", "))}`
       : "";
 
+  // shortHook carries the UTM URL (`?utm_source=x&utm_medium=social&...`): this is the
+  // exact string that used to break legacy Markdown. escapeHtml makes it inert.
   const msg =
-    `📦 *Launch Vault Pack Ready*\n` +
-    `📌 *${escMd(pack.title)}*\n` +
-    `_${escMd(pack.shortHook)}_` +
+    `📦 ${b("Launch Vault Pack Ready")}\n` +
+    `📌 ${b(pack.title)}\n` +
+    `${i(pack.shortHook)}` +
     autoLine +
     manualLine;
 

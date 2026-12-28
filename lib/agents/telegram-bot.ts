@@ -6,10 +6,9 @@ import { publishAndRecordChannels, readDistributionPublishedMap } from "./publis
 import { buildTelegramChannelPayload } from "./publishers/telegram";
 import { PUBLISH_CHANNELS, type PublishChannel, type PublishResult } from "./publishers/types";
 import { getDistributionPacks, getTeamSnapshot, updateAgentConfig, upsertDistributionPack } from "./state-store";
+import { b, code, escapeHtml, escapeHtmlAttr, htmlToPlainText, i, pre } from "./telegram-html";
 import {
   agentLabel,
-  codeSafe,
-  escMd,
   formatActivityLogMessage,
   formatTeamRosterMessage,
   getTelegramCredentials,
@@ -17,6 +16,7 @@ import {
   type InlineKeyboard,
 } from "./telegram-reporter";
 import { isAgentId } from "./types";
+import { handleOutreachAction, handleOutreachCommand } from "@/lib/outreach/telegram-controls";
 
 export interface TelegramUpdate {
   update_id: number;
@@ -63,6 +63,7 @@ function mainMenuKeyboard(): InlineKeyboard {
         { text: "📜 Activity Log", callback_data: "menu:teamlog" },
         { text: "📈 Source ROI", callback_data: "menu:roi" },
       ],
+      [{ text: "📣 Outreach Team", callback_data: "or:status" }],
       [{ text: "🌐 Open Telegram Studio", url: "https://www.getsourced.dev/admin/telegram" }],
     ],
   };
@@ -89,14 +90,14 @@ const VAULT_PAGE_SIZE = 3;
 
 function formatPublishResultLine(r: PublishResult): string {
   const icon = r.status === "published" ? "✅" : r.status === "skipped" ? "⏭️" : "❌";
-  const detail = r.externalUrl ? ` — ${r.externalUrl}` : r.reason ? ` (${codeSafe(r.reason)})` : "";
-  return `${icon} *${escMd(r.channel)}*: \`${r.status}\`${detail}`;
+  const detail = r.externalUrl ? ` — ${escapeHtml(r.externalUrl)}` : r.reason ? ` (${code(r.reason)})` : "";
+  return `${icon} ${b(r.channel)}: ${code(r.status)}${detail}`;
 }
 
 async function sendQueueMenu(chatId: number, page = 0): Promise<void> {
   const pending = await listPendingReviewIdeas();
   if (pending.length === 0) {
-    await sendTelegramMessage("📋 *Pending Drops Queue*\n_No drops currently awaiting review._", { chatId });
+    await sendTelegramMessage(`📋 ${b("Pending Drops Queue")}\n${i("No drops currently awaiting review.")}`, { chatId });
     return;
   }
 
@@ -106,7 +107,7 @@ async function sendQueueMenu(chatId: number, page = 0): Promise<void> {
   const slice = pending.slice(start, start + QUEUE_PAGE_SIZE);
 
   const lines = [
-    `📋 *Pending Review Queue (${pending.length})* — Page ${safePage + 1}/${totalPages}`,
+    `📋 ${b(`Pending Review Queue (${pending.length})`)} — Page ${safePage + 1}/${totalPages}`,
     "",
   ];
   const rows: InlineKeyboard["inline_keyboard"] = [];
@@ -114,9 +115,9 @@ async function sendQueueMenu(chatId: number, page = 0): Promise<void> {
   slice.forEach((idea, idx) => {
     const n = start + idx + 1;
     const platforms = Array.from(new Set(idea.evidence.map((e) => e.platform))).length;
-    lines.push(`*${n}. ${escMd(idea.title)}*`);
+    lines.push(b(`${n}. ${idea.title}`));
     lines.push(
-      `   🏷️ \`${codeSafe(idea.category)}\`  •  🎯 \`${idea.demandScore}/100\`  •  📊 \`${idea.evidence.length}\` sig / \`${platforms}\` plat`,
+      `   🏷️ ${code(idea.category)}  •  🎯 ${code(`${idea.demandScore}/100`)}  •  📊 ${code(idea.evidence.length)} sig / ${code(platforms)} plat`,
     );
     rows.push([
       { text: `🔍 #${n} Inspect`, callback_data: `dp:v:${idea.id}` },
@@ -143,46 +144,48 @@ async function sendQueueMenu(chatId: number, page = 0): Promise<void> {
 async function sendDropDossier(chatId: number, ideaId: string): Promise<void> {
   const idea = await getIdeaById(ideaId);
   if (!idea) {
-    await sendTelegramMessage(`❌ Drop \`${codeSafe(ideaId)}\` not found.`, { chatId });
+    await sendTelegramMessage(`❌ Drop ${code(ideaId)} not found.`, { chatId });
     return;
   }
 
   const platforms = Array.from(new Set(idea.evidence.map((e) => e.platform)));
   const lines: string[] = [
-    `🔍 *DROP DOSSIER*  •  \`${codeSafe(idea.category)}\`  •  🎯 \`${idea.demandScore}/100\`  •  \`${codeSafe(idea.tier)}\``,
+    `🔍 ${b("DROP DOSSIER")}  •  ${code(idea.category)}  •  🎯 ${code(`${idea.demandScore}/100`)}  •  ${code(idea.tier)}`,
     "",
-    `*${escMd(idea.title)}*`,
+    b(idea.title),
     "",
-    `🔥 *Problem:* ${escMd(idea.problem.summary)}`,
-    `👤 *Who feels it:* ${escMd(idea.problem.whoFeelsIt)}`,
-    `📊 *Evidence:* \`${idea.evidence.length}\` signals (${escMd(platforms.join(", ") || "none")})`,
+    `🔥 ${b("Problem:")} ${escapeHtml(idea.problem.summary)}`,
+    `👤 ${b("Who feels it:")} ${escapeHtml(idea.problem.whoFeelsIt)}`,
+    `📊 ${b("Evidence:")} ${code(idea.evidence.length)} signals (${escapeHtml(platforms.join(", ") || "none")})`,
   ];
 
   for (const ev of idea.evidence.slice(0, 3)) {
     const quote = ev.quote.trim().slice(0, 140);
-    lines.push(`   • [${escMd(ev.platform)}](${ev.url}): _"${escMd(quote)}${ev.quote.length > 140 ? "…" : ""}"_`);
+    lines.push(
+      `   • <a href="${escapeHtmlAttr(ev.url)}">${escapeHtml(ev.platform)}</a>: ${i(`"${quote}${ev.quote.length > 140 ? "…" : ""}"`)}`,
+    );
   }
 
   if (idea.buildBrief.mvpScope.length > 0) {
-    lines.push("", "🛠️ *MVP Scope:*");
+    lines.push("", `🛠️ ${b("MVP Scope:")}`);
     for (const m of idea.buildBrief.mvpScope.slice(0, 3)) {
-      lines.push(`   • ${escMd(m)}`);
+      lines.push(`   • ${escapeHtml(m)}`);
     }
   }
 
   if (idea.buildBrief.explicitlyCut.length > 0) {
-    lines.push("", "✂️ *Explicitly Cut:*");
+    lines.push("", `✂️ ${b("Explicitly Cut:")}`);
     for (const c of idea.buildBrief.explicitlyCut.slice(0, 2)) {
-      lines.push(`   • ${escMd(c)}`);
+      lines.push(`   • ${escapeHtml(c)}`);
     }
   }
 
   lines.push(
     "",
-    `⏱️ *Build:* ~${idea.difficulty.estimatedHours}h · \`${codeSafe(idea.difficulty.skillFloor)}\``,
+    `⏱️ ${b("Build:")} ~${idea.difficulty.estimatedHours}h · ${code(idea.difficulty.skillFloor)}`,
   );
   if (idea.competitiveLandscape?.verdict) {
-    lines.push(`🧭 *Competition:* \`${codeSafe(idea.competitiveLandscape.verdict)}\``);
+    lines.push(`🧭 ${b("Competition:")} ${code(idea.competitiveLandscape.verdict)}`);
   }
 
   await sendTelegramMessage(lines.join("\n"), {
@@ -206,7 +209,7 @@ async function sendDropDossier(chatId: number, ideaId: string): Promise<void> {
 async function sendVaultMenu(chatId: number, page = 0): Promise<void> {
   const packs = await getDistributionPacks();
   if (packs.length === 0) {
-    await sendTelegramMessage("📦 *Launch Vault*\n_No distribution packs stockpiled yet._", { chatId });
+    await sendTelegramMessage(`📦 ${b("Launch Vault")}\n${i("No distribution packs stockpiled yet.")}`, { chatId });
     return;
   }
 
@@ -217,7 +220,7 @@ async function sendVaultMenu(chatId: number, page = 0): Promise<void> {
   const slice = packs.slice(start, start + VAULT_PAGE_SIZE);
 
   const lines = [
-    `📦 *Launch Vault (${packs.length} packs)* — Page ${safePage + 1}/${totalPages}`,
+    `📦 ${b(`Launch Vault (${packs.length} packs)`)} — Page ${safePage + 1}/${totalPages}`,
     "",
   ];
   const rows: InlineKeyboard["inline_keyboard"] = [];
@@ -233,8 +236,8 @@ async function sendVaultMenu(chatId: number, page = 0): Promise<void> {
       `📢${chSet.has("telegram") ? "✓" : "○"}`,
     ].join(" ");
 
-    lines.push(`*${n}. ${escMd(p.title)}*`);
-    lines.push(`   _${escMd(p.shortHook.slice(0, 110))}_`);
+    lines.push(b(`${n}. ${p.title}`));
+    lines.push(`   ${i(p.shortHook.slice(0, 110))}`);
     lines.push(`   📡 Channels: ${badges}`);
 
     rows.push([
@@ -269,22 +272,24 @@ async function sendRoiMenu(chatId: number): Promise<void> {
   const snap = await getTeamSnapshot();
   const roi = snap.runtime.sourceRoi;
   if (roi.length === 0) {
-    await sendTelegramMessage("📈 *Source ROI*\n_Guardian hasn't computed ROI yet._", { chatId });
+    await sendTelegramMessage(`📈 ${b("Source ROI")}\n${i("Guardian hasn't computed ROI yet.")}`, { chatId });
     return;
   }
-  const lines = ["📈 *Source ROI & Scout Weights*", ""];
+  const lines = [`📈 ${b("Source ROI & Scout Weights")}`, ""];
   for (const r of roi) {
     lines.push(
-      `• \`${codeSafe(r.source.padEnd(13))}\` Yield \`${r.complaintYieldPct}%\` (${r.complaints}/${r.rawSignals}) · Pub *${r.publishedDrops}* · \`${r.priorityWeight.toFixed(1)}x\``,
+      `• ${code(r.source.padEnd(13))} Yield ${code(`${r.complaintYieldPct}%`)} (${r.complaints}/${r.rawSignals}) · Pub ${b(r.publishedDrops)} · ${code(`${r.priorityWeight.toFixed(1)}x`)}`,
     );
   }
   await sendTelegramMessage(lines.join("\n"), { chatId });
 }
 
 async function handleAction(action: string, chatId: number): Promise<void> {
+  if (await handleOutreachAction(action, chatId)) return;
+
   if (action === "menu:start") {
     await sendTelegramMessage(
-      "🛰️ *Sourced Autonomous Studio — Control Center*\nSelect an operation below:",
+      `🛰️ ${b("Sourced Autonomous Studio — Control Center")}\nSelect an operation below:`,
       { chatId, replyMarkup: mainMenuKeyboard() },
     );
     return;
@@ -324,7 +329,7 @@ async function handleAction(action: string, chatId: number): Promise<void> {
       autopilotEnabled: !prev.autopilotEnabled,
     }));
     await sendTelegramMessage(
-      `🤖 Autopilot is now *${next.autopilotEnabled ? "ON 🟢" : "PAUSED ⏸️"}*.`,
+      `🤖 Autopilot is now ${b(next.autopilotEnabled ? "ON 🟢" : "PAUSED ⏸️")}.`,
       { chatId },
     );
     return;
@@ -349,7 +354,7 @@ async function handleAction(action: string, chatId: number): Promise<void> {
       runNowRequests: { ...prev.runNowRequests, [id]: new Date().toISOString() },
     }));
     await sendTelegramMessage(
-      `▶ Triggered *${escMd(agentLabel(id))}* run (starting within 5s on falcon).`,
+      `▶ Triggered ${b(agentLabel(id))} run (starting within 5s on falcon).`,
       { chatId },
     );
     return;
@@ -367,7 +372,7 @@ async function handleAction(action: string, chatId: number): Promise<void> {
       },
     }));
     await sendTelegramMessage(
-      `${isPause ? "⏸️ Paused" : "▶ Resumed"} *${escMd(agentLabel(id))}*.`,
+      `${isPause ? "⏸️ Paused" : "▶ Resumed"} ${b(agentLabel(id))}.`,
       { chatId },
     );
     return;
@@ -384,13 +389,13 @@ async function handleAction(action: string, chatId: number): Promise<void> {
 
     const idea = await getIdeaById(ideaId);
     if (!idea) {
-      await sendTelegramMessage(`❌ Drop \`${codeSafe(ideaId)}\` not found.`, { chatId });
+      await sendTelegramMessage(`❌ Drop ${code(ideaId)} not found.`, { chatId });
       return;
     }
 
     if (mode === "d") {
       await upsertIdeaDrop({ ...idea, status: "draft" });
-      await sendTelegramMessage(`🗑️ Parked *${escMd(idea.title)}* to drafts.`, { chatId });
+      await sendTelegramMessage(`🗑️ Parked ${b(idea.title)} to drafts.`, { chatId });
       return;
     }
 
@@ -403,7 +408,7 @@ async function handleAction(action: string, chatId: number): Promise<void> {
 
     if (updated.status !== "published") {
       await sendTelegramMessage(
-        `⚠️ Evidence gate held *${escMd(updated.title)}* as \`${codeSafe(updated.status)}\`. Review in /admin/pending.`,
+        `⚠️ Evidence gate held ${b(updated.title)} as ${code(updated.status)}. Review in /admin/pending.`,
         { chatId },
       );
       return;
@@ -418,8 +423,8 @@ async function handleAction(action: string, chatId: number): Promise<void> {
       }
       const distOut = await publishAndRecordChannels({ idea: updated, pack });
       const lines = [
-        `✅ *Published & Dispatched:* ${escMd(updated.title)}`,
-        `🔗 https://www.getsourced.dev/feed/${updated.slug}`,
+        `✅ ${b("Published & Dispatched:")} ${escapeHtml(updated.title)}`,
+        `🔗 https://www.getsourced.dev/feed/${escapeHtml(updated.slug)}`,
         "",
         ...distOut.results.map(formatPublishResultLine),
       ];
@@ -428,7 +433,7 @@ async function handleAction(action: string, chatId: number): Promise<void> {
     }
 
     await sendTelegramMessage(
-      `✅ *Published Live${mode === "f" ? " (Featured)" : ""}:* ${escMd(updated.title)}\n🔗 https://www.getsourced.dev/feed/${updated.slug}`,
+      `✅ ${b(`Published Live${mode === "f" ? " (Featured)" : ""}:`)} ${escapeHtml(updated.title)}\n🔗 https://www.getsourced.dev/feed/${escapeHtml(updated.slug)}`,
       { chatId },
     );
     return;
@@ -448,7 +453,7 @@ async function handleAction(action: string, chatId: number): Promise<void> {
       const [packs, idea] = await Promise.all([getDistributionPacks(), getIdeaById(ideaId)]);
       const pack = packs.find((p) => p.ideaId === ideaId);
       if (!pack || !idea) {
-        await sendTelegramMessage(`❌ Drop or launch pack for \`${codeSafe(ideaId)}\` not found.`, { chatId });
+        await sendTelegramMessage(`❌ Drop or launch pack for ${code(ideaId)} not found.`, { chatId });
         return;
       }
 
@@ -458,7 +463,7 @@ async function handleAction(action: string, chatId: number): Promise<void> {
         ...(targetChannel ? { channels: [targetChannel], force: true } : {}),
       });
       const lines = [
-        `📡 *Distribution Results (${escMd(pack.title)}):*`,
+        `📡 ${b(`Distribution Results (${pack.title}):`)}`,
         ...out.results.map(formatPublishResultLine),
       ];
       await sendTelegramMessage(lines.join("\n"), { chatId });
@@ -470,7 +475,7 @@ async function handleAction(action: string, chatId: number): Promise<void> {
     const packs = await getDistributionPacks();
     const pack = packs.find((p) => p.ideaId === ideaId);
     if (!pack) {
-      await sendTelegramMessage(`❌ Launch pack for \`${codeSafe(ideaId)}\` not found.`, { chatId });
+      await sendTelegramMessage(`❌ Launch pack for ${code(ideaId)} not found.`, { chatId });
       return;
     }
 
@@ -479,20 +484,16 @@ async function handleAction(action: string, chatId: number): Promise<void> {
       const tgText = idea
         ? buildTelegramChannelPayload(idea).text
         : `${pack.title}\n\n${pack.shortHook}\n\n${pack.url}`;
-      await sendTelegramMessage(
-        `📢 *Tap to Copy Telegram Channel Post (${escMd(pack.title)}):*\n\`\`\`\n${codeSafe(tgText)}\n\`\`\``,
-        { chatId },
-      );
+      await sendTelegramMessage(`📢 ${b(`Tap to Copy Telegram Channel Post (${pack.title}):`)}\n${pre(htmlToPlainText(tgText))}`, {
+        chatId,
+      });
       return;
     }
 
     const label = mode === "x" ? "X Thread" : mode === "b" ? "Bluesky Post" : "Newsletter Blurb";
     const body =
       mode === "x" ? pack.xThread.join("\n\n---\n\n") : mode === "b" ? pack.blueskyPost : pack.newsletterBlurb;
-    await sendTelegramMessage(
-      `📋 *Tap to Copy ${label} (${escMd(pack.title)}):*\n\`\`\`\n${codeSafe(body)}\n\`\`\``,
-      { chatId },
-    );
+    await sendTelegramMessage(`📋 ${b(`Tap to Copy ${label} (${pack.title}):`)}\n${pre(body)}`, { chatId });
   }
 }
 
@@ -518,11 +519,13 @@ async function handleTextCommand(text: string, chatId: number): Promise<void> {
     await handleAction("menu:vault", chatId);
   } else if (cmd === "/roi" || cmd === "/stats") {
     await handleAction("menu:roi", chatId);
+  } else if (cmd === "/outreach") {
+    await handleOutreachCommand(args, chatId);
   } else if (cmd === "/autopilot") {
     if (args.length === 0) {
       const snap = await getTeamSnapshot();
       await sendTelegramMessage(
-        `🤖 *Autopilot Config*\n• Status: *${snap.config.autopilotEnabled ? "ON 🟢" : "PAUSED ⏸️"}*\n• Quiet Alerts: \`${snap.config.quietAlerts}\`\n• Pulse Interval: \`${snap.config.pulseIntervalHours}h\`\n\n_Usage:_ \`/autopilot [on|off|quiet on|quiet off|pulse <1-24>]\``,
+        `🤖 ${b("Autopilot Config")}\n• Status: ${b(snap.config.autopilotEnabled ? "ON 🟢" : "PAUSED ⏸️")}\n• Quiet Alerts: ${code(snap.config.quietAlerts)}\n• Pulse Interval: ${code(`${snap.config.pulseIntervalHours}h`)}\n\n${i("Usage:")} ${code("/autopilot [on|off|quiet on|quiet off|pulse <1-24>]")}`,
         { chatId },
       );
       return;
@@ -531,7 +534,7 @@ async function handleTextCommand(text: string, chatId: number): Promise<void> {
     if (args[0] === "on" || args[0] === "off") {
       const enabled = args[0] === "on";
       await updateAgentConfig((prev) => ({ ...prev, autopilotEnabled: enabled }));
-      await sendTelegramMessage(`🤖 Autopilot set to *${enabled ? "ON 🟢" : "PAUSED ⏸️"}*.`, { chatId });
+      await sendTelegramMessage(`🤖 Autopilot set to ${b(enabled ? "ON 🟢" : "PAUSED ⏸️")}.`, { chatId });
     } else if (args[0] === "quiet" && (args[1] === "on" || args[1] === "off")) {
       const quiet = args[1] === "on";
       await updateAgentConfig((prev) => ({ ...prev, quietAlerts: quiet }));
@@ -539,9 +542,9 @@ async function handleTextCommand(text: string, chatId: number): Promise<void> {
     } else if (args[0] === "pulse" && args[1] && /^\d+$/.test(args[1])) {
       const hrs = Math.max(1, Math.min(24, Number(args[1])));
       await updateAgentConfig((prev) => ({ ...prev, pulseIntervalHours: hrs }));
-      await sendTelegramMessage(`📊 Studio Pulse interval set to *${hrs}h*.`, { chatId });
+      await sendTelegramMessage(`📊 Studio Pulse interval set to ${b(`${hrs}h`)}.`, { chatId });
     } else {
-      await sendTelegramMessage("Usage: `/autopilot [on|off|quiet on|quiet off|pulse <1-24>]`", { chatId });
+      await sendTelegramMessage(`Usage: ${code("/autopilot [on|off|quiet on|quiet off|pulse <1-24>]")}`, { chatId });
     }
   }
 }
@@ -592,6 +595,7 @@ export async function startTelegramBotLoop(shouldStop: () => boolean): Promise<v
         { command: "autopilot", description: "Configure autopilot, quiet mode & pulse" },
         { command: "teamlog", description: "Latest 15 crew activity events" },
         { command: "roi", description: "Source complaint yield & Scout weights" },
+        { command: "outreach", description: "Outreach team: status, pause, resume, queue" },
       ],
     }),
     signal: AbortSignal.timeout(10_000),

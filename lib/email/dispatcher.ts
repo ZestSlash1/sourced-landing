@@ -185,6 +185,89 @@ export async function getBroadcastRecipients(): Promise<string[]> {
 }
 
 /**
+ * Sends one rendered email to every recipient through Resend's batch API.
+ * Returns how many recipients were accepted vs rejected; never throws.
+ */
+async function sendResendBatches(
+  recipients: string[],
+  payload: EmailPayload,
+  resendApiKey: string,
+): Promise<{ sent: number; failed: number }> {
+  let sent = 0;
+  let failed = 0;
+  try {
+    // Chunk into batches of 50 to respect provider limits
+    const chunkSize = 50;
+    for (let i = 0; i < recipients.length; i += chunkSize) {
+      const batch = recipients.slice(i, i + chunkSize);
+      const res = await fetch("https://api.resend.com/emails/batch", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${resendApiKey}`,
+        },
+        body: JSON.stringify(
+          batch.map((to) => ({
+            from: process.env.EMAIL_FROM || "Sourced Drops <drops@getsourced.dev>",
+            to,
+            subject: payload.subject,
+            html: payload.html,
+            text: payload.text,
+          }))
+        ),
+      });
+
+      if (res.ok) {
+        sent += batch.length;
+      } else {
+        failed += batch.length;
+        const errText = await res.text().catch(() => "");
+        console.error(`[Dispatcher] Resend batch failed (${res.status}):`, errText);
+      }
+    }
+  } catch (err) {
+    console.error("[Dispatcher] Unexpected error sending via Resend:", err);
+    failed = recipients.length - sent;
+  }
+  return { sent, failed };
+}
+
+export interface EmailBlastResult extends DispatchResult {
+  sent: number;
+  failed: number;
+}
+
+/**
+ * Sends an already-rendered email (e.g. the outreach weekly digest) to all active
+ * subscribers. Unlike {@link dispatchWeeklyDrop} this never simulates delivery:
+ * without RESEND_API_KEY it reports `missing_credentials` so callers can skip.
+ */
+export async function dispatchEmailPayload(
+  payload: EmailPayload,
+  options: DispatchOptions = {},
+): Promise<EmailBlastResult> {
+  const { dryRun = false, testRecipients } = options;
+  const recipients =
+    testRecipients && testRecipients.length > 0 ? deduplicateRecipients(testRecipients) : await getBroadcastRecipients();
+  const base = { dryRun, recipientCount: recipients.length, subject: payload.subject, sent: 0, failed: 0 };
+
+  if (dryRun) return { ...base, success: true };
+
+  const resendApiKey = process.env.RESEND_API_KEY;
+  if (!resendApiKey) return { ...base, success: false, error: "missing_credentials" };
+  if (recipients.length === 0) return { ...base, success: false, error: "no_recipients" };
+
+  const { sent, failed } = await sendResendBatches(recipients, payload, resendApiKey);
+  return {
+    ...base,
+    sent,
+    failed,
+    success: sent > 0,
+    ...(sent === 0 ? { error: `resend_failed_${failed}_recipients` } : {}),
+  };
+}
+
+/**
  * Dispatches a published idea drop to subscribers.
  * Supports dryRun mode for safe operator previews.
  */
@@ -212,36 +295,7 @@ export async function dispatchWeeklyDrop(
   const resendApiKey = process.env.RESEND_API_KEY;
 
   if (resendApiKey && recipients.length > 0) {
-    try {
-      // Chunk into batches of 50 to respect provider limits
-      const chunkSize = 50;
-      for (let i = 0; i < recipients.length; i += chunkSize) {
-        const batch = recipients.slice(i, i + chunkSize);
-        const res = await fetch("https://api.resend.com/emails/batch", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${resendApiKey}`,
-          },
-          body: JSON.stringify(
-            batch.map((to) => ({
-              from: process.env.EMAIL_FROM || "Sourced Drops <drops@getsourced.dev>",
-              to,
-              subject: emailPayload.subject,
-              html: emailPayload.html,
-              text: emailPayload.text,
-            }))
-          ),
-        });
-
-        if (!res.ok) {
-          const errText = await res.text().catch(() => "");
-          console.error(`[Dispatcher] Resend batch failed (${res.status}):`, errText);
-        }
-      }
-    } catch (err) {
-      console.error("[Dispatcher] Unexpected error sending via Resend:", err);
-    }
+    await sendResendBatches(recipients, emailPayload, resendApiKey);
   } else {
     console.log(`[Dispatcher] RESEND_API_KEY not configured. Simulated delivery for ${recipients.length} recipients.`);
   }

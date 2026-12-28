@@ -65,7 +65,13 @@ vi.mock("@/lib/idea-drops/repository", () => ({
   upsertIdeaDrop: vi.fn(async (idea: Record<string, unknown>) => ({ ...idea, status: "published" })),
 }));
 
+vi.mock("@/lib/outreach/telegram-controls", () => ({
+  handleOutreachAction: vi.fn(async (action: string) => action.startsWith("or:")),
+  handleOutreachCommand: vi.fn(async () => undefined),
+}));
+
 import { upsertIdeaDrop } from "@/lib/idea-drops/repository";
+import { handleOutreachAction, handleOutreachCommand } from "@/lib/outreach/telegram-controls";
 import { sendStudioPulseNow } from "./crew-runners";
 import { handleTelegramUpdate, isAuthorizedTelegramUser } from "./telegram-bot";
 
@@ -202,5 +208,33 @@ describe("telegram-bot", () => {
     expect(publishAndRecordMock).toHaveBeenCalledWith(
       expect.objectContaining({ channels: ["telegram"], force: true }),
     );
+  });
+  it("routes /outreach commands and or:* callbacks to the outreach controls", async () => {
+    await handleTelegramUpdate({
+      update_id: 20,
+      message: { message_id: 20, from: { id: 777777 }, chat: { id: 777777 }, text: "/outreach pause" },
+    });
+    expect(handleOutreachCommand).toHaveBeenCalledWith(["pause"], 777777);
+
+    await handleTelegramUpdate({
+      update_id: 21,
+      callback_query: { id: "cb-or", from: { id: 777777 }, message: { chat: { id: 777777 } }, data: "or:resume" },
+    });
+    expect(handleOutreachAction).toHaveBeenCalledWith("or:resume", 777777);
+    // handled by the outreach controls, so the legacy menu never saw it
+    expect(sendStudioPulseNow).not.toHaveBeenCalled();
+  });
+
+  it("does not run outreach commands for an unauthorized user", async () => {
+    await handleTelegramUpdate({
+      update_id: 22,
+      message: { message_id: 22, from: { id: 111111 }, chat: { id: 111111 }, text: "/outreach pause" },
+    });
+    await handleTelegramUpdate({
+      update_id: 23,
+      callback_query: { id: "cb-bad", from: { id: 111111 }, message: { chat: { id: 111111 } }, data: "or:pause" },
+    });
+    expect(handleOutreachCommand).not.toHaveBeenCalled();
+    expect(handleOutreachAction).not.toHaveBeenCalled();
   });
 });
