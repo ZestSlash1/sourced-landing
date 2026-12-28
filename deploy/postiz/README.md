@@ -1,11 +1,11 @@
-# Self-Hosted Postiz (`zebi-sg-01`)
+# Self-Hosted Postiz (your server)
 
 Runs `ghcr.io/gitroomhq/postiz-app:latest` with Postgres 17, Redis 7.2, and Temporal (`temporalio/auto-setup:1.28.1` using Postgres SQL visibility on the internal `postiz-net` bridge), bound exclusively to `127.0.0.1:4007` so it is never exposed on the public interface directly.
 
-## 1. Boot on `zebi-sg-01`
+## 1. Boot on your server
 
 ```bash
-cd /home/ubuntu/sourced-nextjs/deploy/postiz
+cd ~/sourced-landing/deploy/postiz
 cat <<'EOF' > .env
 POSTIZ_JWT_SECRET=$(openssl rand -hex 32)
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
@@ -16,7 +16,7 @@ docker compose up -d
 Open the UI locally via SSH tunnel (or behind Cloudflare Tunnel / Tailscale):
 
 ```bash
-ssh -L 4007:127.0.0.1:4007 ubuntu@138.2.69.201
+ssh -L 4007:127.0.0.1:4007 <user>@<server-ip>
 # Visit http://127.0.0.1:4007
 ```
 
@@ -33,7 +33,7 @@ curl -s http://127.0.0.1:4007/api/public/v1/integrations \
 
 ## 3. Configure `sourced-falcon-worker`
 
-Add these variables to `/home/ubuntu/sourced-nextjs/.env.local` on `zebi-sg-01` and restart PM2 (`pm2 restart sourced-falcon-worker`):
+Add these variables to `~/sourced-landing/.env.local` on your server and restart PM2 (`pm2 restart sourced-falcon-worker`):
 
 ```env
 POSTIZ_API_URL=http://127.0.0.1:4007/api

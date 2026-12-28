@@ -1,7 +1,7 @@
 # Ecosystem Cross-Promotion Spec — Sourced × Slatebase × Brink
 
 **For:** Claude Code, working in the `sourced-landing` repo (Next.js App Router + Supabase)
-**Repo:** ZestSlash1/sourced-landing, local copy `C:\Users\falcon\Downloads\sourced-nextjs`, active branch `main`
+**Repo:** ZestSlash1/sourced-landing, active branch `main`
 
 Read `/areas/sourced.md`-equivalent context (design system, schema) and the actual
 `IdeaDropCard`, `Footer`, and `/feed` components in this repo before writing any

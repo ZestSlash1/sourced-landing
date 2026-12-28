@@ -310,7 +310,7 @@ export default function OracleConsole({ initial }: { initial: OracleDashboardPay
           </div>
           <p className="adm-page-sub adm-mono" style={{ fontSize: 12 }}>
             Live host telemetry, AI engines, systemd units, and Docker containers on{" "}
-            <code style={{ color: "var(--adm-violet-soft)" }}>138.2.69.201</code>
+            <code style={{ color: "var(--adm-violet-soft)" }}>{telemetry.host}</code>
           </p>
         </div>
 

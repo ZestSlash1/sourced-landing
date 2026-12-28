@@ -11,12 +11,12 @@ Live at www.getsourced.dev. Repo: ZestSlash1/sourced-landing (branch: `main`
 is production, deployed via Vercel from `main`).
 
 ## Before you start
-1. Read `/HANDOFF.md` — it has the current state, what's in progress, and
+1. Read `/docs/handoff.md` — it has the current state, what's in progress, and
    any known gotchas. Update it before you stop working.
-2. If there's an active spec in `/specs/`, read it fully before touching code.
+2. If there's an active spec in `/docs/specs/`, read it fully before touching code.
 3. Assume another agent (Claude or Gemini/Antigravity) may have made the last
    commit. Don't trust your own memory of "where things are" — check git log
-   and `/HANDOFF.md` first.
+   and `/docs/handoff.md` first.
 
 ## Stack
 - Next.js App Router, deployed on Vercel
@@ -50,7 +50,7 @@ feedback is mostly one-sided/positive, sparse criticism). Hashnode ruled out
 - Commit messages: short, imperative, factual ("fix cluster_key persistence
   bug", not "Fixed a bug!"). No AI-attribution footers.
 - Prefer editing existing files over creating parallel new ones.
-- Don't touch `idea_drops` schema without checking `/HANDOFF.md` and the
+- Don't touch `idea_drops` schema without checking `/docs/handoff.md` and the
   real column list documented there first — it's a wide jsonb-heavy table
   and easy to drift from.
 - Run whatever the project's test/lint command is before committing (check
